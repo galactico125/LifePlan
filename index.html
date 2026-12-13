@@ -43,6 +43,7 @@ nav{display:flex;gap:2px;padding:0 10px;max-width:1120px;margin:0 auto;overflow-
 nav a{flex:none;min-height:44px;display:flex;align-items:center;padding:0 12px;font-weight:600;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent}
 nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink)}
 main{max-width:1120px;margin:0 auto;padding:16px 16px 80px}
+@media(max-width:560px){.brand small{display:none}#sync{max-width:55%;font-size:.76rem}}
 </style>
 <header>
   <div class="bar"><div class="brand">Life plan<small>every day to the MBA</small></div><div id="sync"></div></div>
@@ -157,6 +158,87 @@ th{font-size:.8rem;color:var(--muted);border-top:0}
 </style>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script type="text/plain" id="gas">/**
+ * Life plan <-> Google Sheets sync (just for you).
+ * 1. Change SECRET below to your own passcode (letters and numbers, at least 8).
+ * 2. Click Save, then Deploy > New deployment > Web app.
+ *    Execute as: Me. Who has access: Anyone. Deploy, then copy the Web app URL.
+ * 3. In Life plan, open Setup > Sync and paste the URL and your passcode on each device.
+ * If you edit this script later, deploy a NEW VERSION for the change to take effect.
+ *
+ * Each day is one row. The newest copy of a day wins, so ticking on your phone and
+ * laptop never overwrites newer work.
+ */
+const SECRET = 'change-me-to-your-own-passcode';
+const SHEET = '_LifePlanData'; // raw data, do not edit by hand
+
+function doGet() {
+  return out({ ok: true, app: 'Life plan', hint: 'Sync uses POST requests from the app.' });
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const req = JSON.parse(e.postData.contents);
+    if (SECRET === 'change-me-to-your-own-passcode') return out({ ok: false, error: 'Set your own SECRET in the script first' });
+    if (req.secret !== SECRET) return out({ ok: false, error: 'Wrong passcode' });
+    if (req.action === 'check') return out({ ok: true });
+    if (req.action !== 'sync') return out({ ok: false, error: 'Unknown action' });
+
+    const sh = sheet();
+    const last = sh.getLastRow();
+    const rows = last > 1 ? sh.getRange(2, 1, last - 1, 4).getValues() : [];
+    const idx = {};
+    rows.forEach(function (r, i) { idx[String(r[0])] = i; });
+    const now = Date.now();
+    const changes = req.changes || {};
+    const updated = [], added = [];
+    Object.keys(changes).forEach(function (k) {
+      if (!/^(settings|d\d{4}-\d{2}-\d{2})$/.test(k)) return;
+      const rec = changes[k];
+      if (!rec || typeof rec !== 'object') return;
+      const t = Number(rec.t) || 0, json = JSON.stringify(rec);
+      if (json.length > 45000) return;
+      if (k in idx) {
+        const r = rows[idx[k]];
+        if (t > Number(r[1])) { r[1] = t; r[2] = json; r[3] = now; updated.push(idx[k]); }
+      } else {
+        const r = [k, t, json, now];
+        idx[k] = rows.length; rows.push(r); added.push(r);
+      }
+    });
+    updated.forEach(function (i) { sh.getRange(i + 2, 1, 1, 4).setValues([rows[i]]); });
+    if (added.length) sh.getRange(sh.getLastRow() + 1, 1, added.length, 4).setValues(added);
+
+    const since = Number(req.since) || 0, back = {};
+    rows.forEach(function (r) {
+      if (Number(r[3]) > since) { try { back[String(r[0])] = JSON.parse(r[2]); } catch (x) {} }
+    });
+    return out({ ok: true, now: now, changes: back });
+  } catch (err) {
+    return out({ ok: false, error: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function sheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET);
+    sh.getRange(1, 1, 1, 4).setValues([['key', 'changed (ms)', 'data', 'saved (ms)']]);
+    sh.getRange('A:A').setNumberFormat('@');
+    sh.getRange('C:C').setNumberFormat('@');
+  }
+  return sh;
+}
+
+function out(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+</script>
 <script>
 {
 'use strict';
@@ -270,14 +352,59 @@ function queueWrite(key) {
         if ((ST.setT || 0) > (remote.get('settings') || 0)) queueWrite('settings');
         setSync('Synced across your devices');
       }
-      saveLocal(); if (!busy()) render();
+      saveLocal(); softRender();
     }, () => setSync('Saved on this device'));
   } catch (e) { setSync('Saved on this device'); }
 })();
 const busy = () => { const a = document.activeElement; return a && /INPUT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox'; };
+let laterRender = false;
+const softRender = () => { if (busy()) laterRender = true; else render(); };
+document.addEventListener('focusout', () => setTimeout(() => { if (laterRender && !busy()) { laterRender = false; render(); } }, 0));
 
-function touchDay(iso) { const s = ST.days[iso] = ST.days[iso] || {c:{}}; s.t = Date.now(); saveLocal(); queueWrite('d' + iso); }
-function touchSet() { ST.setT = Date.now(); saveLocal(); queueWrite('settings'); }
+/* ---------- sync through your own Google Sheet (for the GitHub Pages copy) ---------- */
+const IN_CLAUDE = !!(window.claude && window.claude.use);
+const DK = 'lifeplan::device';
+let DEV = {url:'', secret:'', since:0, pushed:0, last:0};
+try { DEV = {...DEV, ...(JSON.parse(localStorage.getItem(DK) || 'null') || {})}; } catch (e) {}
+const saveDev = () => { try { localStorage.setItem(DK, JSON.stringify(DEV)); } catch (e) {} };
+let gBusy = false, gTimer = null;
+const gOn = () => !IN_CLAUDE && /^https:\/\/script\.google(usercontent)?\.com\//.test(DEV.url || '') && !!DEV.secret;
+async function gSync(loud) {
+  if (!gOn()) { if (loud) toast('Add the Web App URL and passcode first'); return; }
+  if (gBusy) return;
+  gBusy = true; setSync('Syncing with your sheet…');
+  const stamp = Date.now();
+  try {
+    const changes = {};
+    for (const [iso, v] of Object.entries(ST.days)) if ((v.t || 0) > (DEV.pushed || 0)) changes['d' + iso] = v;
+    if ((ST.setT || 0) > (DEV.pushed || 0)) changes.settings = {set: ST.set, t: ST.setT};
+    const res = await fetch(DEV.url, {method:'POST', body: JSON.stringify({secret: DEV.secret, action:'sync', since: DEV.since || 0, changes}), redirect:'follow'});
+    if (!res.ok) throw new Error('the sheet answered ' + res.status);
+    let r; const txt = await res.text();
+    try { r = JSON.parse(txt); } catch (x) { throw new Error('unexpected reply; check the deployment gives access to Anyone'); }
+    if (!r.ok) throw new Error(r.error || 'sync failed');
+    let n = 0;
+    for (const [k, v] of Object.entries(r.changes || {})) {
+      if (k === 'settings') { if ((v.t || 0) > (ST.setT || 0)) { ST.set = {...DEF, ...(v.set || {})}; ST.setT = v.t; n++; } }
+      else if (/^d\d{4}-\d{2}-\d{2}$/.test(k)) { const iso = k.slice(1), loc = ST.days[iso]; if (!loc || (v.t || 0) > (loc.t || 0)) { ST.days[iso] = v; n++; } }
+    }
+    DEV.pushed = stamp; DEV.since = r.now || DEV.since; DEV.last = Date.now(); saveDev();
+    if (n) { END = ST.set.join || DEF.join; saveLocal(); }
+    if (n || loud) softRender();
+    setSync('Synced with your sheet');
+    if (loud) toast(n ? `Synced: ${n} update${n > 1 ? 's' : ''} from your other devices` : 'Synced: everything is up to date');
+  } catch (e) {
+    setSync('Saved on this device · sheet sync failed');
+    if (loud) toast('Sync failed: ' + e.message);
+  } finally { gBusy = false; }
+}
+const gSoon = () => { clearTimeout(gTimer); if (gOn()) gTimer = setTimeout(() => gSync(false), 2500); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') gSync(false); });
+setInterval(() => { if (document.visibilityState === 'visible' && gOn()) gSync(false); }, 120000);
+if (gOn()) setSync('Synced with your sheet');
+
+function touchDay(iso) { const s = ST.days[iso] = ST.days[iso] || {c:{}}; s.t = Date.now(); saveLocal(); queueWrite('d' + iso); gSoon(); }
+function touchSet() { ST.setT = Date.now(); saveLocal(); queueWrite('settings'); gSoon(); }
 
 /* ---------- the plan for one day ---------- */
 function phaseOf(iso) {
@@ -598,9 +725,29 @@ function vProgress() {
   <section class="card" style="margin-top:16px"><h2>Your word bank</h2><p class="small muted">Every word you ticked as used. Read through it before a VARC session or an essay.</p>
     ${bank.length ? `<div class="wbank">${bank.map(([w, pos, m]) => `<div><b>${esc(w)}</b> <i class="muted">${esc(pos)}</i><br>${esc(m)}</div>`).join('')}</div>` : '<p class="muted" style="margin-top:8px">Tick "I used it in a sentence today" on the Today page and words collect here.</p>'}</section>`;
 }
+function syncCard() {
+  const on = gOn(), last = DEV.last ? new Date(DEV.last).toLocaleString('en-IN', {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'}) : '';
+  return `<section class="card"><h2 style="margin-bottom:6px">Sync between your devices</h2>
+    <p class="small muted" style="margin-bottom:12px">${on ? `Connected to your Google Sheet${last ? ' · last synced ' + esc(last) : ''}. Ticks, notes and settings sync on every device you connect.` : 'Not connected: everything stays on this device. Connect your own Google Sheet once, the same way Uplift syncs, and every device you add stays in step.'}</p>
+    <div class="form"><label class="fld">Web App URL<input type="url" data-dev="url" value="${esc(DEV.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+    <label class="fld">Passcode (the SECRET in your script)<input type="password" data-dev="secret" value="${esc(DEV.secret)}" autocomplete="off"></label></div>
+    <div class="row" style="margin-top:12px"><button class="btn sm primary" id="gsync">Sync now</button>${on ? '<button class="btn sm ghost" id="gdis">Disconnect this device</button>' : ''}</div>
+    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center">How to set it up (about 5 minutes, once)</summary>
+      <ol style="padding-left:20px;display:grid;gap:6px;margin:8px 0">
+        <li>Open <b>sheets.new</b> in your browser to make a new Google Sheet. Name it Life plan sync.</li>
+        <li>In the sheet, open <b>Extensions → Apps Script</b>. Delete everything in the editor and paste the script below.</li>
+        <li>Change <b>SECRET</b> on line 12 to your own passcode, then click <b>Save</b>.</li>
+        <li>Click <b>Deploy → New deployment</b>, choose type <b>Web app</b>, set Execute as <b>Me</b> and Who has access <b>Anyone</b>, then <b>Deploy</b>.</li>
+        <li>Google asks you to authorise. Choose your account; if it warns the app isn't verified, click <b>Advanced → Go to (project)</b>. It's your own script.</li>
+        <li>Copy the <b>Web app URL</b>. Paste it and your passcode above, then tap <b>Sync now</b>. Do the same on your other device.</li>
+      </ol>
+      <div class="row"><button class="btn sm" id="gcopy">Copy the script</button></div>
+      <textarea readonly id="gascode" style="margin-top:10px;min-height:160px;font:12px/1.4 ui-monospace,Menlo,monospace"></textarea>
+    </details></section>`;
+}
 function vSetup() {
   const S = ST.set, f = (k, label, type = 'time', extra = '') => `<label class="fld">${esc(label)}<input type="${type}" data-set="${k}" value="${esc(S[k] ?? '')}" ${extra}></label>`;
-  return `<div class="day-head"><h1 class="big">Setup</h1><p class="muted">Changes apply to every day of the plan. ${DB ? 'Settings and ticks sync to your other devices through your Claude account.' : 'Everything is saved in this browser. Use the backup below to move it to another device.'}</p></div>
+  return `<div class="day-head"><h1 class="big">Setup</h1><p class="muted">Changes apply to every day of the plan. ${DB ? 'Settings and ticks sync to your other devices through your Claude account.' : gOn() ? 'Settings and ticks sync to your other devices through your Google Sheet.' : 'Everything is saved on this device until you connect sync below.'}</p></div>
   <div class="grid">
     <section class="card"><h2 style="margin-bottom:12px">Your day</h2><div class="form">
       ${f('wake', 'Wake up (weekdays)')}${f('gymEnd', 'Gym ends')}${f('leave', 'Leave for office')}${f('home', 'Home and dinner')}${f('study', 'Evening study starts')}${f('bed', 'Lights out')}
@@ -611,6 +758,7 @@ function vSetup() {
     <section class="card"><h2 style="margin-bottom:12px">Your other apps</h2><div class="form">
       ${f('planner', 'CAT planner link (https://…)', 'url', 'placeholder="https://"')}${f('uplift', 'Uplift link (https://…)', 'url', 'placeholder="https://"')}</div>
       <p class="small muted" style="margin-top:10px">CAT sessions come from your planner's schedule and workouts from Uplift's Push / Pull / Legs / Core + Cardio plan. Log the details there; tick them off here. With links added, each block gets an Open button.</p></section>
+    ${IN_CLAUDE ? '' : syncCard()}
     <section class="card"><h2 style="margin-bottom:12px">Backup</h2>
       <div class="row"><button class="btn sm" id="copy">Copy backup</button><button class="btn sm ghost" id="restore">Restore from the box below</button></div>
       <textarea id="bk" style="margin-top:10px" placeholder="Paste a backup here to restore it"></textarea></section>
@@ -622,6 +770,7 @@ function render() {
   document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
   if (!CAT.length) return;
   $('#view').innerHTML = {today: vToday, week: vWeek, roadmap: vRoadmap, progress: vProgress, setup: vSetup}[v]();
+  const ga = $('#gascode'); if (ga) ga.value = $('#gas').textContent.trim();
 }
 
 /* ---------- events ---------- */
@@ -630,6 +779,7 @@ document.addEventListener('change', e => {
   if (el.dataset.ck) { const s = ST.days[cur] = ST.days[cur] || {c:{}}; s.c = s.c || {}; if (el.checked) s.c[el.dataset.ck] = 1; else delete s.c[el.dataset.ck]; touchDay(cur); render(); }
   else if (el.id === 'minday') { const s = ST.days[cur] = ST.days[cur] || {c:{}}; s.min = el.checked; touchDay(cur); render(); }
   else if (el.id === 'pick' && el.value) { cur = el.value; render(); }
+  else if (el.dataset.dev) { DEV[el.dataset.dev] = el.value.trim(); DEV.since = 0; DEV.pushed = 0; saveDev(); if (gOn()) gSync(true); else render(); }
   else if (el.dataset.set) { ST.set[el.dataset.set] = el.type === 'number' ? Number(el.value) || 1 : el.value; END = ST.set.join || DEF.join; touchSet(); toast('Saved'); }
 });
 document.addEventListener('input', e => {
@@ -642,6 +792,9 @@ document.addEventListener('click', async e => {
   if (g) { cur = g.dataset.go === '0' ? todayISO() : addDays(cur, +g.dataset.go); render(); window.scrollTo(0, 0); }
   else if (w) { cur = w.dataset.wk === '0' ? todayISO() : addDays(cur, +w.dataset.wk); render(); }
   else if (dd) { cur = dd.dataset.day; }
+  else if (e.target.id === 'gsync') { gSync(true); }
+  else if (e.target.id === 'gdis') { DEV = {url:'', secret:'', since:0, pushed:0, last:0}; saveDev(); setSync('Saved on this device'); render(); toast('This device is disconnected; your ticks stay here'); }
+  else if (e.target.id === 'gcopy') { const txt = $('#gas').textContent.trim(); try { await navigator.clipboard.writeText(txt); toast('Script copied'); } catch (x) { $('#gascode').select(); toast('Select the script and copy it'); } }
   else if (e.target.id === 'copy') { const txt = JSON.stringify(ST); $('#bk').value = txt; try { await navigator.clipboard.writeText(txt); toast('Backup copied'); } catch (x) { $('#bk').select(); toast('Select the text and copy it'); } }
   else if (e.target.id === 'restore') {
     try { const s = JSON.parse($('#bk').value); if (!s || typeof s.days !== 'object') throw 0;
@@ -657,7 +810,7 @@ document.addEventListener('keydown', e => { if (view !== 'today' || busy()) retu
 fetch('daily.json').then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.words)) { DAILY = j; render(); } }).catch(() => {});
 fetch('cat.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
   CAT = data; CATM = Object.fromEntries(data.map(c => [c.d, c])); CAT_DAY = data[data.length - 1].d; END = ST.set.join || DEF.join;
-  render();
+  render(); gSync(false);
 }).catch(() => { $('#view').innerHTML = '<div class="card"><h2>The CAT schedule did not load</h2><p class="muted" style="margin-top:8px">Keep cat.json in the same folder as this page and open it from a web address (for example GitHub Pages), not as a file on your computer.</p></div>'; });
 render();
 /* Offline support when installed from your own site (GitHub Pages). Ignored inside Claude. */
