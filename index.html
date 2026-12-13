@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life plan</title>
+<meta name="claude:search" content="A personal day planner that lays out every day from December 2026 to joining an MBA in mid-2028: CAT study sessions, gym workouts, work, reading, creative time, friends and money, each with a tick box. It has Today, Week, Roadmap and Progress views with streaks and a calendar heatmap, in a black and white editorial style. Also called a daily planner, habit tracker or study schedule.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Life plan">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--paper:#f6f6f4;--surface:#fff;--ink:#000;--muted:#5f5f5b;--line:#e3e3df;--field:#fafaf8;--raised:#f0f0ed;--mid:#8c8c87;--on-ink:#fff;
+--cat:#257de0;--gym:#f47230;--read:#00b894;--work:#6a4ce2;--create:#ee7fac;--people:#d28e05;--money:#008a17;--admin:#ec4647;--habit:#8c8c87;
+--display:'Bodoni Moda','Didot','Bodoni 72',Georgia,serif;--sans:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;--r:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--paper:#000;--surface:#121212;--ink:#f4f4f1;--muted:#a3a39e;--line:#2b2b29;--field:#181817;--raised:#1c1c1b;--mid:#7a7a75;--on-ink:#000;--cat:#338ced;--gym:#e76624;--read:#00a888;--work:#9887ef;--create:#e24d8b;--people:#e0a020;--money:#0aac23;--admin:#eb6263}}
+:root[data-theme=dark]{color-scheme:dark;--paper:#000;--surface:#121212;--ink:#f4f4f1;--muted:#a3a39e;--line:#2b2b29;--field:#181817;--raised:#1c1c1b;--mid:#7a7a75;--on-ink:#000;--cat:#338ced;--gym:#e76624;--read:#00a888;--work:#9887ef;--create:#e24d8b;--people:#e0a020;--money:#0aac23;--admin:#eb6263}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-family:var(--display);margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.08}
+p{margin:0}a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.muted{color:var(--muted)}.small{font-size:.86rem}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 16px 4px;max-width:1120px;margin:0 auto}
+.brand{font:700 1.6rem/1 var(--display);letter-spacing:-.02em;margin-right:auto;display:flex;align-items:baseline;gap:8px}
+.brand small{font:600 .76rem var(--sans);color:var(--muted)}
+#sync{font-size:.8rem;color:var(--muted);text-align:right}
+nav{display:flex;gap:2px;padding:0 10px;max-width:1120px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;min-height:44px;display:flex;align-items:center;padding:0 12px;font-weight:600;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent}
+nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink)}
+main{max-width:1120px;margin:0 auto;padding:16px 16px 80px}
+</style>
+<header>
+  <div class="bar"><div class="brand">Life plan<small>every day to the MBA</small></div><div id="sync"></div></div>
+  <nav aria-label="Views">
+    <a href="#today">Today</a><a href="#week">Week</a><a href="#roadmap">Roadmap</a><a href="#progress">Progress</a><a href="#setup">Setup</a>
+  </nav>
+</header>
+
+<style>
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.ink{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}.ink .muted{color:inherit;opacity:.75}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.spread{justify-content:space-between}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--ink);background:var(--surface);color:var(--ink);font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.primary{background:var(--ink);color:var(--on-ink)}.btn.sm{min-height:38px;padding:0 12px;font-size:.88rem}.btn.ghost{border-color:var(--line)}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:.76rem;font-weight:700;white-space:nowrap;border:1px solid var(--line);color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+input[type=text],input[type=date],input[type=time],input[type=number],input[type=url],textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);width:100%;font-size:16px}
+textarea{min-height:80px;resize:vertical}
+.fld{display:grid;gap:4px;font-size:.84rem;font-weight:600;color:var(--muted)}
+.bar2{height:8px;border-radius:99px;background:var(--raised);overflow:hidden}.bar2 i{display:block;height:100%;background:var(--ink);border-radius:99px}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:880px){.grid.two{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}}
+.big{font:700 clamp(2.1rem,6vw,3.2rem)/1.02 var(--display);letter-spacing:-.02em}
+.stat{font:700 2rem/1 var(--display)}
+</style>
+<main id="view"><p class="muted">Loading your plan…</p></main>
+
+<style>
+.day-head{display:grid;gap:10px;margin-bottom:16px}
+.daynav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.daynav input{width:auto}
+.tl{list-style:none;margin:0;padding:0;display:grid}
+.tl li{display:grid;grid-template-columns:44px 74px minmax(0,1fr);gap:8px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.tl li:first-child{border-top:0}
+.tl .t{font-size:.84rem;font-weight:700;color:var(--muted);padding-top:11px}
+.tl .ck{width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
+.tl .ck input{width:24px;height:24px;accent-color:var(--ink);cursor:pointer}
+.tl .nock{width:44px;height:44px;display:grid;place-items:center}
+.tl .nock i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.tl .body{padding-top:9px}
+.tl .ttl{font-weight:600}
+.tl li.done .ttl{text-decoration:line-through;text-decoration-thickness:1px;color:var(--muted)}
+.tl .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.tl details{margin-top:6px}
+.tl summary{cursor:pointer;font-size:.86rem;font-weight:600;color:var(--muted);min-height:32px;display:flex;align-items:center}
+.tl ol,.tl ul{margin:6px 0 0;padding-left:20px;font-size:.92rem}
+.tl ol li,.tl ul li{display:list-item;border:0;padding:2px 0}
+.tl .note{font-size:.9rem;color:var(--muted);margin-top:4px}
+.tl .opt .ttl::after{content:" · optional";font-weight:500;color:var(--muted);font-size:.85rem}
+@media(max-width:520px){.tl li{grid-template-columns:44px minmax(0,1fr)}.tl .t{grid-column:2;padding-top:0;order:-1}.tl .ck,.tl .nock{grid-row:span 2}}
+.side{display:grid;gap:16px;align-content:start}
+.ring{display:flex;align-items:center;gap:14px}
+.toggle{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:600}
+.toggle input{width:22px;height:22px;accent-color:var(--ink)}
+.dose{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin-bottom:16px}
+@media(min-width:760px){.dose{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)}}
+.dose .card{display:grid;gap:6px;align-content:start}
+.dose .k{font-size:.8rem;font-weight:700;color:var(--muted)}
+.dose .w{font:700 1.7rem/1.05 var(--display)}
+.dose details summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
+.wbank{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));margin-top:10px}
+.wbank div{border-top:1px solid var(--line);padding-top:8px;font-size:.92rem}
+</style>
+
+<style>
+.week{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.week{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1040px){.week{grid-template-columns:repeat(7,minmax(0,1fr))}}
+.wd{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;align-content:start;text-decoration:none;color:inherit}
+.wd.today{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.wd h3{font-size:1.1rem}
+.wd ul{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:.84rem}
+.wd li{display:flex;gap:6px;align-items:baseline}
+.wd li b{font-weight:700;flex:none;width:14px}
+.wd li.dn{color:var(--muted);text-decoration:line-through}
+</style>
+
+<style>
+.phases{display:grid;gap:8px}
+.ph{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center}
+@media(max-width:600px){.ph{grid-template-columns:minmax(0,1fr)}}
+.track{position:relative;height:34px;background:var(--raised);border-radius:8px}
+.track i{position:absolute;top:0;bottom:0;border-radius:8px;background:var(--ink)}
+.track i.now{background:var(--cat)}
+.track b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--admin)}
+.ms{list-style:none;margin:0;padding:0;display:grid}
+.ms li{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.ms li.past{color:var(--muted)}
+@media(max-width:600px){.ms li{grid-template-columns:minmax(0,1fr) auto}.ms li span:first-child{grid-column:1/-1;font-size:.84rem}}
+table{border-collapse:collapse;width:100%;font-size:.94rem}
+th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+th{font-size:.8rem;color:var(--muted);border-top:0}
+</style>
+
+<style>
+.stats{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:760px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.areas{display:grid;gap:10px}
+.area{display:grid;grid-template-columns:130px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:.92rem}
+.heat{display:grid;gap:14px}
+.mon h4{margin:0 0 6px;font:600 .84rem var(--sans);color:var(--muted)}
+.cells{display:grid;grid-template-columns:repeat(7,18px);gap:3px}
+.cells a{width:18px;height:18px;border-radius:4px;background:var(--raised);display:block}
+.cells a.fut{background:transparent;border:1px dashed var(--line)}
+.heatwrap{display:flex;flex-wrap:wrap;gap:18px}
+</style>
+
+<style>
+.form{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--on-ink);padding:10px 16px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast.on{opacity:1}
+</style>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+'use strict';
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayISO = () => isoOf(new Date());
+const parse = iso => { const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (iso, n) => { const d = parse(iso); d.setDate(d.getDate()+n); return isoOf(d); };
+const diff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const mondayOf = iso => { const d = parse(iso); d.setDate(d.getDate() - (d.getDay()+6)%7); return isoOf(d); };
+const fmt = (iso, o) => parse(iso).toLocaleDateString('en-IN', o);
+const fLong = iso => fmt(iso, {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+const fShort = iso => fmt(iso, {day:'numeric', month:'short'});
+const fMid = iso => fmt(iso, {weekday:'short', day:'numeric', month:'short'});
+const fMonth = iso => fmt(iso, {month:'long', year:'numeric'});
+const toMin = t => { const [h,m] = String(t||'0:0').split(':').map(Number); return h*60 + (m||0); };
+const clock = mins => { mins = ((mins % 1440) + 1440) % 1440; let h = Math.floor(mins/60), m = mins%60; const ap = h >= 12 ? 'pm' : 'am'; h = h%12 || 12; return m ? `${h}:${pad(m)} ${ap}` : `${h} ${ap}`; };
+const range = (start, len) => `${clock(start)} to ${clock(start+len)}`;
+const lastDayOfMonth = iso => { const d = parse(iso); return isoOf(new Date(d.getFullYear(), d.getMonth()+1, 0)); };
+const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); };
+
+/* ---------- fixed plan content ---------- */
+const START = '2026-12-14';
+const AREAS = {cat:['CAT and exams','--cat'], gym:['Fitness','--gym'], work:['Work','--work'], read:['Reading and news','--read'], create:['Creative','--create'], people:['People and fun','--people'], money:['Money','--money'], admin:['Milestones','--admin'], habit:['Habits','--habit']};
+
+/* Uplift: "Push / Pull / Legs / Core + Cardio", the PDF plan. [exercise, sets, reps] */
+const UPLIFT = {
+  Push: [['Incline dumbbell press',4,'8-10'],['Chest press machine',3,'10-12'],['Dumbbell shoulder press',3,'8-10'],['Dumbbell lateral raise',3,'12-15'],['Pec deck',3,'12'],['Cable tricep pushdown',3,'10-12'],['Overhead dumbbell tricep extension',2,'10-12']],
+  Pull: [['Lat pulldown',4,'8-10'],['Seated cable row',3,'10'],['Chest-supported dumbbell row',3,'10-12'],['Reverse pec deck',3,'12-15'],['Dumbbell curl',3,'10'],['Hammer curl',2,'10-12']],
+  Legs: [['Leg press',4,'8-10'],['Dumbbell Romanian deadlift',3,'8-10'],['Dumbbell walking lunge',3,'10'],['Leg extension',3,'12'],['Seated leg curl',3,'10-12'],['Calf raise machine',4,'12-15']],
+  'Core + Cardio': [['Basic crunch',3,'15-20'],['Weighted crunch',3,'12-15'],['Bicycle crunch',3,'20'],['Reverse crunch',3,'12-15'],['Lying leg raise',3,'10-15'],['Flutter kicks',3,'30 s'],['Dumbbell Russian twist',3,'20'],['Side plank',2,'30 s'],['Plank',2,'45-60 s'],['Dead bug',2,'10'],['Incline treadmill walk',1,'30 min']]
+};
+const GYM_DAY = {1:'Push', 2:'Pull', 4:'Legs', 6:'Core + Cardio'};
+
+const BOOKS = {
+  '2026-12':['Atomic Habits','James Clear','start early; it builds the system this plan runs on'],
+  '2027-01':['Atomic Habits','James Clear','builds the system this plan runs on'],
+  '2027-02':['Thinking, Fast and Slow','Daniel Kahneman','how decisions really get made'],
+  '2027-03':['The Psychology of Money','Morgan Housel','money habits for the MBA years'],
+  '2027-04':['Inspired','Marty Cagan','the product management classic'],
+  '2027-05':['The Emperor of All Maladies','Siddhartha Mukherjee','science storytelling; feeds your healthcare story'],
+  '2027-06':['Poor Economics','Abhijit Banerjee and Esther Duflo','development and social impact in India'],
+  '2027-07':['Shoe Dog','Phil Knight','an easy founder story for the mock months'],
+  '2027-08':['The Pyramid Principle','Barbara Minto','how consultants structure thinking and writing'],
+  '2027-09':['Range','David Epstein','why a varied path like yours is a strength'],
+  '2027-10':['Bad Blood','John Carreyrou','a health-tech cautionary tale'],
+  '2027-11':['A light book of your choice','','CAT month: read for fun only'],
+  '2027-12':['Save the Cat!','Blake Snyder','story structure for your screenwriting'],
+  '2028-01':['Good Strategy Bad Strategy','Richard Rumelt','strategy thinking for interviews'],
+  '2028-02':['The Lean Startup','Eric Ries','product and experiments, in plain words'],
+  '2028-03':['Case in Point','Marc Cosentino','case interview practice for consulting'],
+  '2028-04':['The Hard Thing About Hard Things','Ben Horowitz','leadership when it gets messy'],
+  '2028-05':['The Personal MBA','Josh Kaufman','business basics before day one'],
+  '2028-06':['Never Split the Difference','Chris Voss','negotiation, for summers and life']
+};
+const PHOTO = ['Street life','Light and shadow','Markets','The coast','People at work','Night city','Colour','Reflections','Architecture','Food','Monsoon or weather','Portraits'];
+const FUN = ['Dinner with friends','Pickleball with friends','A family outing','Try a place from your fun list','A day trip or a sea-face walk','A movie, gig or stand-up','Meet someone you haven\'t seen in a while'];
+const POST = {
+  ox: {1:['XAT Decision Making: 2 sets with review (60 min)','Quant and DI: one timed set (30 min)'],2:['SNAP or NMAT speed practice: 40 questions, timed (60 min)','GK and current affairs (20 min)'],3:['XAT Verbal and Logical: one sectional (45 min)','Review your misses (30 min)'],4:['XAT Quant and DI: one sectional (45 min)','Decision Making: one set (20 min)'],5:['GK (20 min), then a free evening'],6:['Full mock with analysis: SNAP until your SNAP date, then XAT (2 to 3 h)'],0:['XAT essay practice (25 min)','Applications: forms, documents and fees','Weekly review']},
+  ip: {1:['WAT: a timed 30-minute essay on a current topic'],2:['Profile: write answers to 3 likely questions (why MBA, why now, your Class 12 mark, MukkaMaar)'],3:['Current affairs: one deep topic (economy, healthcare, tech or policy) as 1-page notes'],4:['Academics: revise one topic you could be asked (PCR, CRISPR, vaccines, enzymes, drug approval)'],5:['News (20 min), then a free evening'],6:['Mock interview or GD with a friend, mentor or coaching panel (60 min)'],0:['Interview tracker: calls, dates, formats','Weekly review']},
+  rj: {1:['Excel: one module of a modelling course (lookups, pivots, a simple 3-statement model), 60 min'],2:['Cases: one case with a partner, or two guesstimates (45 to 60 min)'],3:['Excel: next module, 60 min'],4:['Cases: one case or two guesstimates (45 to 60 min)'],5:['Pre-MBA basics: accounting or statistics (45 min)'],6:['Longer creative block, then time with people'],0:['Joining checklist: documents, loan, hostel, travel','Weekly review']}
+};
+
+/* ---------- state ---------- */
+const DEF = {wake:'08:00', gymEnd:'10:00', leave:'11:00', home:'20:00', study:'20:30', bed:'00:30', payday:1, vacFrom:'2027-03-29', vacTo:'2027-04-02', snap:'2027-12-12', nmat:'', xat:'2028-01-02', join:'2028-06-30', planner:'', uplift:''};
+const LS = 'lifeplan::v1';
+let ST = {days:{}, set:{...DEF}, setT:0};
+try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && typeof s === 'object') ST = {days: s.days || {}, set: {...DEF, ...(s.set || {})}, setT: s.setT || 0}; } catch (e) {}
+const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify(ST)); } catch (e) {} };
+const dayState = iso => ST.days[iso] || {c:{}};
+let CAT = [], CATM = {}, CAT_DAY = '2027-11-28', END = DEF.join, DAILY = null;
+const dailyOf = iso => { if (!DAILY) return null; const i = Math.max(0, diff(START, iso)); return {w: DAILY.words[i % DAILY.words.length], q: DAILY.trivia[i % DAILY.trivia.length], f: DAILY.facts[i % DAILY.facts.length]}; };
+
+/* ---------- sync through the Claude account (falls back to this browser) ---------- */
+let DB = null, UID = null, synced = false;
+const pending = new Map();
+const setSync = t => { $('#sync').textContent = t; };
+setSync('Saved on this device');
+function queueWrite(key) {
+  if (!DB || !UID) return;
+  clearTimeout(pending.get(key));
+  pending.set(key, setTimeout(async () => {
+    pending.delete(key);
+    const body = key === 'settings' ? {set: ST.set, t: ST.setT} : {...ST.days[key.slice(1)], t: ST.days[key.slice(1)]?.t || Date.now()};
+    try { await DB.doc(`data/users/${UID}/${key.replace(/-/g,'')}`).set(body); setSync('Synced'); } catch (e) { setSync('Saved on this device · sync failed'); }
+  }, 700));
+}
+(async () => {
+  try {
+    if (!window.claude || !claude.use) return;
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if (!db || !user) return;
+    UID = await user.id(); if (!UID) return;
+    DB = db; setSync('Syncing…');
+    db.collection(`data/users/${UID}`).onSnapshot(snap => {
+      for (const doc of snap.docs) {
+        const v = doc.data(), id = doc.id;
+        if (id === 'settings') { if ((v.t || 0) > (ST.setT || 0)) { ST.set = {...DEF, ...(v.set || {})}; ST.setT = v.t; } }
+        else if (/^d\d{8}$/.test(id)) {
+          const iso = `${id.slice(1,5)}-${id.slice(5,7)}-${id.slice(7,9)}`, loc = ST.days[iso];
+          if (!loc || (v.t || 0) > (loc.t || 0)) ST.days[iso] = JSON.parse(JSON.stringify(v));
+        }
+      }
+      if (!snap.metadata?.fromCache && !synced) {
+        synced = true;
+        const remote = new Map(snap.docs.map(d => [d.id, d.data().t || 0]));
+        for (const [iso, v] of Object.entries(ST.days)) if ((v.t || 0) > (remote.get('d' + iso.replace(/-/g,'')) || 0)) queueWrite('d' + iso);
+        if ((ST.setT || 0) > (remote.get('settings') || 0)) queueWrite('settings');
+        setSync('Synced across your devices');
+      }
+      saveLocal(); if (!busy()) render();
+    }, () => setSync('Saved on this device'));
+  } catch (e) { setSync('Saved on this device'); }
+})();
+const busy = () => { const a = document.activeElement; return a && /INPUT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox'; };
+
+function touchDay(iso) { const s = ST.days[iso] = ST.days[iso] || {c:{}}; s.t = Date.now(); saveLocal(); queueWrite('d' + iso); }
+function touchSet() { ST.setT = Date.now(); saveLocal(); queueWrite('settings'); }
+
+/* ---------- the plan for one day ---------- */
+function phaseOf(iso) {
+  const S = ST.set;
+  if (iso < START) return {k:'pre', n:'Before the plan'};
+  if (iso <= CAT_DAY) { const c = CATM[iso]; return {k:'cat', n: c ? `CAT · ${c.p}` : 'CAT prep'}; }
+  if (iso <= S.xat) return {k:'ox', n:'Other exams'};
+  if (iso <= '2028-01-31') return {k:'ip', n:'Interview prep'};
+  if (iso <= '2028-04-30') return {k:'ip', n:'Interview season'};
+  return {k:'rj', n:'Get ready to join'};
+}
+function milestones() {
+  const S = ST.set, m = [
+    ['2026-12-14','Day 1: set app timers so social apps stop at 30 minutes a day'],
+    ['2027-01-13','30-day check: what worked, what didn\'t? Adjust the plan, not your ambition'],
+    ['2027-01-31','Book the vacation for your window in Setup (default 29 Mar to 2 Apr)'],
+    ['2027-07-15','XAT registration usually opens mid-July: register on xatonline.in (check the date)'],
+    ['2027-08-02','CAT registration usually opens in early August: register on iimcat.ac.in (check the date)'],
+    ['2027-08-09','NMAT registration usually opens in August: register on mba.com (check the date)'],
+    ['2027-08-16','SNAP registration usually opens in August: register on snaptest.org (check the date)'],
+    ['2027-09-06','Applications: check SPJIMR and MDI deadlines; draft your statement of purpose'],
+    ['2027-10-25','Check FMS application dates on fms.edu (forms usually open around October or November)'],
+    ['2027-11-01','Book your NMAT slot; download the CAT admit card when it is released'],
+    ['2027-11-20','Map your CAT centre and travel time'],
+    ['2027-11-27','Pack admit card and ID; early night'],
+    [CAT_DAY,'CAT 2027 (your planner\'s date; confirm on iimcat.ac.in)'],
+    ['2027-12-01','XAT registration usually closes in early December: confirm you are registered'],
+    ['2027-12-20','CAT results usually arrive around now: check the score and the shortlists as they come'],
+    ['2028-01-10','Interview calls start arriving: track each school, date and format'],
+    ['2028-02-29','Checkpoint: if calls are thin, decide on GMAT for ISB and book a test date'],
+    ['2028-04-15','Results season: compare offers by school, cost and fit'],
+    ['2028-05-01','Accept your offer and pay the seat fee; start loan applications'],
+    ['2028-05-08','Resign with proper notice (check your notice period); ask for the experience letter'],
+    ['2028-05-15','Second vacation window: a few days off before the MBA'],
+  ];
+  if (S.snap) m.push([S.snap, 'SNAP test (your date; set it in Setup)']);
+  if (S.nmat) m.push([S.nmat, 'NMAT test (your slot)']);
+  if (S.xat) m.push([S.xat, 'XAT (usually the first Sunday of January; set it in Setup)']);
+  if (S.join) m.push([S.join, 'Join the MBA']);
+  return m.sort((a, b) => a[0] < b[0] ? -1 : 1);
+}
+function topUp(c, dow, iso) {
+  if (!c || c.s === 'Mock' || c.s === 'Exam' || /^Taper/.test(c.w)) return null;
+  if (iso === '2027-10-20' || iso === '2027-11-03') return {m:120, parts:[[120,'NMAT full mock in place of the top-up: NMAT rewards speed, so attempt everything']]};
+  if (iso === '2027-11-10') return {m:80, parts:[[60,'SNAP full mock in place of the top-up'],[20,'GK review']]};
+  const target = dow === 5 ? 90 : dow === 0 ? 240 : dow === 6 ? 0 : 180, gap = target - c.m;
+  if (gap < 20) return null;
+  const text = c.st.map(x => x[1]).join(' '), parts = []; let left = gap;
+  if (!/daily RC|one RC timed/i.test(text) && left >= 12) { parts.push([12,'Daily RC, timed']); left -= 12; }
+  parts.push([10,'Flashcards']); left -= 10;
+  if (left >= 15) { parts.push([15,'Re-solve due errors from the Error log']); left -= 15; }
+  if (dow === 3 && iso >= '2027-06-14' && left >= 20) { parts.push([20,'XAT Decision Making: one set']); left -= 20; }
+  if (left >= 10) {
+    if (c.p === 'Foundation' || c.p === 'Concepts') parts.push([left, c.q ? `Extra Quant practice on this week's topic (${c.q})` : 'Mixed Quant practice']);
+    else { const dl = Math.min(25, left); parts.push([dl,'One extra DILR set, timed']); left -= dl; if (left >= 10) parts.push([left,'Quant practice on the top topic in your planner\'s Weak-spot finder']); }
+  }
+  return {m: parts.reduce((s, p) => s + p[0], 0), parts};
+}
+function gymBlock(iso, dow, at) {
+  if (iso === CAT_DAY) return null;
+  const taper = iso >= addDays(CAT_DAY, -6) && iso < CAT_DAY, lighter = iso >= '2027-10-25' && iso < addDays(CAT_DAY, -6);
+  const t = GYM_DAY[dow];
+  if (t && !(taper && (dow === 4 || dow === 6))) {
+    const list = UPLIFT[t].map(([n, s, r]) => `${n}: ${taper ? 2 : lighter ? Math.max(2, s - 1) : s} × ${r}`);
+    const note = taper ? 'CAT week: very light, just to move.' : lighter ? 'Mock season: same exercises, one set fewer, stop 2 to 3 reps short.' : 'Your Uplift plan. Rest 45 to 60 s between sets. Short on time? Do 6 or 7 exercises, then 25 to 30 min of incline walking.';
+    return {id:'gym', at, area:'gym', title:`Gym: ${t}`, note, list, link:'uplift'};
+  }
+  if (dow === 3) return {id:'gym', at, area:'gym', title:'Cardio, mobility or pickleball', note:'Not a lifting day. A 30 to 40 minute incline walk, a mobility routine or a game. Log it in Uplift as cardio.', link:'uplift'};
+  if (dow === 5) return {id:'gym', at, area:'gym', title:'Active rest: a 30 to 40 minute walk', note:'Recovery day. Pickleball counts too.'};
+  return null;
+}
+function bookOf(iso) { const b = BOOKS[iso.slice(0, 7)]; return b ? b : ['your book of the month','','']; }
+function weekNo(iso) { return Math.floor(diff(START, iso) / 7); }
+function dayPlan(iso) {
+  const S = ST.set, d = parse(iso), dow = d.getDay(), ph = phaseOf(iso), c = CATM[iso];
+  const blocks = [], B = o => { if (o) blocks.push(o); };
+  const vac = S.vacFrom && S.vacTo && iso >= S.vacFrom && iso <= S.vacTo;
+  const first = iso.slice(8) === '01', [bk, by, why] = bookOf(iso);
+  const lastDay = lastDayOfMonth(iso), lastSat = (() => { let x = lastDay; while (parse(x).getDay() !== 6) x = addDays(x, -1); return x; })();
+  const lastSun = (() => { let x = lastDay; while (parse(x).getDay() !== 0) x = addDays(x, -1); return x; })();
+  let lastWk = lastDay; while ([0, 6].includes(parse(lastWk).getDay())) lastWk = addDays(lastWk, -1);
+  const pay = (() => { const n = Math.min(Number(S.payday) || 1, parse(lastDay).getDate()); return iso.slice(8) === pad(n); })();
+  const firstSun = dow === 0 && d.getDate() <= 7;
+  const wk = weekNo(iso), study = toMin(S.study);
+  const MS = milestones().filter(m => m[0] === iso);
+  const bookTitle = `${bk}${by ? ' (' + by + ')' : ''}`;
+
+  if (iso === CAT_DAY) {
+    B({id:'wake', at:clock(toMin(S.wake) - 60), area:'habit', title:'Wake early, light breakfast, leave with time to spare'});
+    B({id:'cat', area:'cat', title: c ? c.t : 'CAT 2027', note:'Admit card, ID, water. Trust the work. All the best.', steps: c ? c.st : null, link:'planner'});
+    B({id:'rest', area:'habit', title:'Rest of the day off: celebrate with people you like'});
+    MS.forEach((m, i) => B({id:'m' + i, area:'admin', title:m[1]}));
+    return {iso, ph, blocks, vac:false};
+  }
+  if (iso === S.join) {
+    B({id:'join', area:'admin', title:'Join the MBA: day one', note:'Documents, ID, fee receipts and your experience letter. Everything in this plan was for today.'});
+    B({id:'steps', area:'habit', title:'Walk 7,000 steps'});
+    return {iso, ph, blocks, vac:false};
+  }
+  if (vac) {
+    B({id:'vac', area:'people', title:'Vacation day: enjoy it', note:'The plan pauses. Your planner has buffer weeks for this.'});
+    B({id:'rc', area:'cat', title:'One RC, only if you feel like it', opt:true});
+    B({id:'photo', area:'create', title:'Take photos of the trip', opt:true});
+    B({id:'steps', area:'habit', title:'Walk 7,000 steps'});
+    B({id:'scroll', area:'habit', title:'Social apps under 30 minutes'});
+    MS.forEach((m, i) => B({id:'m' + i, area:'admin', title:m[1]}));
+    return {iso, ph, blocks, vac:true};
+  }
+  const catBlock = (start, withTop) => {
+    if (!c) return null;
+    const top = withTop ? topUp(c, dow, iso) : null, total = c.m + (top ? top.m : 0);
+    const mock = c.s === 'Mock';
+    B({id:'cat', at:range(start, mock ? c.m : Math.min(total, 300)), area:'cat', title:`CAT: ${c.t}`, note:`${c.m} min from your planner${c.tp ? ' · ' + c.tp : ''}. Phone in another room.`, steps:c.st, deliver:c.dl, mvd:c.mvd, link:'planner'});
+    if (top) B({id:'top', area:'cat', title:`CAT top-up to reach ${dow === 0 ? 'about 4 h' : dow === 5 ? '1.5 h' : 'about 3 h'} (${top.m} min)`, steps:top.parts});
+    return total;
+  };
+  const postBlocks = (start, len) => {
+    const items = (POST[ph.k] || {})[dow];
+    if (!items) return;
+    if (ph.k === 'ox' && iso <= addDays(CAT_DAY, 3)) { B({id:'study', at:clock(start), area:'cat', title:'Recovery: no study tonight', note:'Write 10 lines on how CAT went while it is fresh, then rest. You earned it.'}); return; }
+    const note = ph.n === 'Interview season' ? 'On an interview day, skip this and rest.' : '';
+    B({id:'study', at:range(start, len), area: ph.k === 'rj' ? 'work' : 'cat', title: items[0], list: items.slice(1), note});
+  };
+
+  if (dow >= 1 && dow <= 5) {
+    B({id:'wake', at:clock(toMin(S.wake)), area:'habit', title:'Wake up: no phone for the first 20 minutes'});
+    B(gymBlock(iso, dow, range(toMin(S.wake) + 15, toMin(S.gymEnd) - toMin(S.wake) - 15)));
+    B({id:'ready', at:clock(toMin(S.gymEnd)), area:'habit', title:`Get ready, breakfast with protein, leave by ${clock(toMin(S.leave))}`, nock:true});
+    B({id:'news', at:clock(toMin(S.leave)), area:'read', title:'Commute: news, and note one story in a line', note:'One business paper (Mint or ET) and one global source. This is your "know things" habit and your GD and interview prep.'});
+    B({id:'mit', at:'Office', area:'work', title:'Do your one most important work task before lunch'});
+    if (iso === lastWk) B({id:'wins', area:'work', title:'Write this month\'s MukkaMaar wins note', note:'The problem, what the data showed, what you changed, the result in numbers. These become your CV points and interview stories.'});
+    B({id:'book', at:'6 pm', area:'read', title:`Commute home: ${bookTitle}, about 25 pages`, note: first ? `New book this month: ${why}.` : ''});
+    B({id:'dinner', at:clock(toMin(S.home)), area:'habit', title:'Dinner, phone away', nock:true});
+    if (ph.k === 'cat') catBlock(study, true);
+    else postBlocks(study, ph.k === 'ox' ? 120 : 75);
+    if (dow === 5) B({id:'free', area:'people', title:'Free evening: rest, friends, a film', nock:true});
+    B({id:'shut', at:clock(toMin(S.bed) - 60), area:'habit', title:'Shutdown: tomorrow\'s 3 things and today\'s one line', note:'Fill them in on the right (or below on your phone).'});
+    B({id:'scroll', area:'habit', title:'Social apps under 30 minutes today'});
+    B({id:'lights', at:clock(toMin(S.bed)), area:'habit', title:'Lights out', nock:true});
+  } else if (dow === 6) {
+    B({id:'wake', at:clock(toMin(S.wake) + 30), area:'habit', title:'Sleep in, then no phone for the first 20 minutes'});
+    B(gymBlock(iso, dow, range(toMin(S.wake) + 60, 60)));
+    if (ph.k === 'cat') { catBlock(toMin(S.wake) + 150, false); if (iso >= '2027-06-14') B({id:'gk', area:'cat', title:'GK for XAT and SNAP (15 min)'}); }
+    else postBlocks(toMin(S.wake) + 150, ph.k === 'ox' ? 180 : 60);
+    B({id:'fun', at:'Afternoon', area:'people', title:`Fun and people: ${FUN[wk % FUN.length]}`, note:'Decide by Thursday. One plan is enough.'});
+    const photoWeek = wk % 2 === 0;
+    B({id:'create', at:'Evening', area:'create', title: photoWeek ? `Photo walk, 90 min: ${PHOTO[Math.floor(wk / 2) % PHOTO.length]}` : (iso > CAT_DAY && iso < '2028-05-01' ? 'Screenplay: write 2 pages (90 min)' : 'Writing, 90 min: this month\'s essay, scene or short story'), note: iso === lastSat ? 'Last Saturday of the month: post a set of your 8 to 10 best photos.' : ''});
+  } else {
+    B({id:'wake', at:clock(toMin(S.wake) + 60), area:'habit', title:'Wake up: no phone for the first 20 minutes'});
+    if (ph.k === 'cat') { const mock = c && c.s === 'Mock'; catBlock(toMin(S.wake) + 90, !mock); }
+    else postBlocks(toMin(S.wake) + 90, ph.k === 'ox' ? 120 : 60);
+    B({id:'lunch', at:'Lunch', area:'people', title:'Lunch with family or friends', nock:true});
+    B({id:'book', at:'Afternoon', area:'read', title:`Read ${bookTitle}, 45 min`});
+    if (iso === lastSun) B({id:'write', area:'create', title:'Finish this month\'s writing piece'});
+    B({id:'review', at:'7 pm', area:'habit', title: firstSun ? 'Weekly review + monthly check (50 min)' : 'Weekly review (20 min)', list: ['What went well? What slipped, and why?', 'CAT: hours done, mock or sectional trend, top 3 errors', 'Gym sessions and average steps', 'Creative block, social plan and reading: done?', 'Plan next week\'s evenings and Saturday\'s plan'].concat(firstSun ? ['Monthly: rate CAT, work, health, creativity, knowledge, money and people from 1 to 5; pick one small change for the lowest'] : [])});
+    B({id:'scroll', area:'habit', title:'Social apps under 30 minutes today'});
+  }
+  if (pay) B({id:'money', area:'money', title:'Payday: move money into the MBA, emergency and fun pots', note:'Set it up as an automatic transfer once, then just check it went through.'});
+  if (iso.slice(5) === '12-14' && iso === START) B({id:'spend', area:'money', title:'Start a 30-day spending log (notes app or sheet)'});
+  MS.forEach((m, i) => B({id:'m' + i, area:'admin', title:m[1]}));
+  const dw = dailyOf(iso); if (dw) B({id:'vocab', area:'read', title:`Word of the day: ${dw.w[0]} (use it once)`, side:true});
+  B({id:'steps', area:'habit', title:'Walk 7,000 steps'});
+  B({id:'pickle', area:'gym', title:'Played pickleball', opt:true});
+  return {iso, ph, blocks, vac:false};
+}
+const countable = b => !b.nock && !b.opt;
+function score(iso) {
+  const p = dayPlan(iso), s = dayState(iso), list = p.blocks.filter(countable);
+  const done = list.filter(b => s.c[b.id]).length;
+  return {p, done, total:list.length, pct: list.length ? done / list.length : 0, min: !!s.min};
+}
+const kept = sc => sc.min || sc.pct >= 0.6;
+
+/* ---------- views ---------- */
+let view = 'today', cur = todayISO();
+const clampDay = iso => iso < START ? START : iso > END ? END : iso;
+function linkFor(kind) {
+  const u = kind === 'planner' ? ST.set.planner : ST.set.uplift;
+  if (!/^https:\/\//.test(u || '')) return '';
+  return `<a class="btn sm ghost" href="${esc(u)}" target="_blank" rel="noopener">Open ${kind === 'planner' ? 'CAT planner' : 'Uplift'}</a>`;
+}
+function blockHTML(b, s) {
+  const on = !!s.c[b.id], color = AREAS[b.area]?.[1] || '--mid';
+  const det = [];
+  if (b.steps && b.steps.length) det.push(`<ol>${b.steps.map(([m, t]) => `<li><b>${m} min</b> · ${esc(t)}</li>`).join('')}</ol>`);
+  if (b.list && b.list.length) det.push(`<ul>${b.list.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`);
+  if (b.deliver && b.deliver.length) det.push(`<p class="small" style="margin-top:8px"><b>Done means:</b> ${b.deliver.map(esc).join(' · ')}</p>`);
+  if (b.mvd) det.push(`<p class="small" style="margin-top:6px"><b>Bad day?</b> ${esc(b.mvd)}</p>`);
+  const link = b.link ? linkFor(b.link) : '';
+  const open = ['gym', 'cat', 'top', 'study'].includes(b.id);
+  return `<li class="${on ? 'done' : ''}${b.opt ? ' opt' : ''}">
+    ${b.nock ? '<span class="nock"><i></i></span>' : `<label class="ck"><input type="checkbox" data-ck="${esc(b.id)}" ${on ? 'checked' : ''} aria-label="${esc(b.title)}"></label>`}
+    <span class="t">${esc(b.at || '')}</span>
+    <div class="body"><div class="ttl">${esc(b.title)}</div>
+      <div class="meta"><span class="chip"><span class="dot" style="background:var(${color})"></span>${esc(AREAS[b.area]?.[0] || '')}</span></div>
+      ${b.note ? `<p class="note">${esc(b.note)}</p>` : ''}
+      ${det.length ? `<details ${open ? 'open' : ''}><summary>${b.steps ? 'Steps' : 'Details'}</summary>${det.join('')}</details>` : ''}
+      ${link ? `<div style="margin-top:8px">${link}</div>` : ''}
+    </div></li>`;
+}
+function streak(upto) {
+  let n = 0, d = upto;
+  if (!kept(score(d))) d = addDays(d, -1);
+  while (d >= START && kept(score(d))) { n++; d = addDays(d, -1); }
+  return n;
+}
+function vToday() {
+  const iso = cur = clampDay(cur), sc = score(iso), s = dayState(iso), p = sc.p, t = todayISO();
+  const n = diff(START, iso) + 1, all = diff(START, END) + 1;
+  const toCat = diff(iso, CAT_DAY), toJoin = diff(iso, END);
+  const three = s.three || ['', '', ''];
+  return `<div class="day-head">
+    <div class="row spread"><span class="chip">${esc(p.ph.n)}</span><span class="small muted">Day ${n} of ${all}</span></div>
+    <h1 class="big">${esc(fLong(iso))}</h1>
+    <div class="daynav">
+      <button class="btn sm ghost" data-go="-1" aria-label="Previous day">‹ Previous</button>
+      <button class="btn sm ${iso === t ? 'primary' : ''}" data-go="0">Today</button>
+      <button class="btn sm ghost" data-go="1" aria-label="Next day">Next ›</button>
+      <input type="date" id="pick" value="${iso}" min="${START}" max="${END}" aria-label="Pick a date">
+    </div></div>
+  ${doseHTML(iso, s, p)}
+  <div class="grid two">
+    <section class="card"><ol class="tl">${p.blocks.filter(b => !b.side).map(b => blockHTML(b, s)).join('')}</ol></section>
+    <aside class="side">
+      <section class="card ink">
+        <div class="ring"><div class="stat" id="pct">${Math.round(sc.pct * 100)}%</div><div><b>${sc.done} of ${sc.total} done</b><p class="small muted">${kept(sc) ? 'This day counts toward your streak.' : 'Reach 60%, or mark a minimum day.'}</p></div></div>
+        <div class="bar2" style="margin-top:12px;background:rgba(127,127,127,.35)"><i style="width:${Math.round(sc.pct * 100)}%;background:var(--on-ink)"></i></div>
+        <label class="toggle" style="margin-top:10px"><input type="checkbox" id="minday" ${s.min ? 'checked' : ''}>Minimum day (one RC and one timed set, about 40 min)</label>
+      </section>
+      <section class="card"><div class="row spread"><div><div class="stat">${streak(t < START ? START : t)}</div><p class="small muted">day streak</p></div>
+        ${toCat >= 0 ? `<div><div class="stat">${toCat}</div><p class="small muted">days to CAT</p></div>` : ''}
+        <div><div class="stat">${Math.max(0, toJoin)}</div><p class="small muted">days to the MBA</p></div></div></section>
+      <section class="card"><h3 style="margin-bottom:10px">Shutdown</h3>
+        <div class="fld">Tomorrow's 3 things</div>
+        ${[0, 1, 2].map(i => `<input type="text" data-three="${i}" value="${esc(three[i] || '')}" placeholder="${['One CAT task', 'One work task', 'One life task'][i]}" style="margin-top:6px">`).join('')}
+        <label class="fld" style="margin-top:12px">Today in one line: what you finished, one thing you learned<textarea id="log" placeholder="Finished the SI set; learned how compounding half-yearly changes the rate">${esc(s.log || '')}</textarea></label>
+      </section>
+    </aside>
+  </div>`;
+}
+function doseHTML(iso, s, p) {
+  const dw = dailyOf(iso); if (!dw) return '';
+  const [w, pos, mean, ex] = dw.w, has = p.blocks.some(b => b.id === 'vocab');
+  return `<div class="dose">
+    <section class="card"><span class="k">Word of the day</span><div class="w">${esc(w)}</div><p class="small muted"><i>${esc(pos)}</i> · ${esc(mean)}</p><p>“${esc(ex)}”</p>
+      ${has ? `<label class="toggle"><input type="checkbox" data-ck="vocab" ${s.c.vocab ? 'checked' : ''}>I used it in a sentence today</label>` : ''}</section>
+    <section class="card"><span class="k">Trivia</span><p><b>${esc(dw.q[0])}</b></p><details><summary>Show the answer</summary><p>${esc(dw.q[1])}</p></details></section>
+    <section class="card"><span class="k">Random fact</span><p>${esc(dw.f)}</p></section>
+  </div>`;
+}
+function vWeek() {
+  const mon = mondayOf(clampDay(cur)), t = todayISO();
+  const days = [...Array(7)].map((_, i) => addDays(mon, i)).filter(x => x >= START && x <= END);
+  const tot = days.map(score), done = tot.reduce((a, x) => a + x.done, 0), all = tot.reduce((a, x) => a + x.total, 0);
+  const catMin = days.reduce((a, x) => { const p = dayPlan(x); return a + p.blocks.filter(b => b.id === 'cat' || b.id === 'top').reduce((s, b) => s + (b.steps ? b.steps.reduce((q, st) => q + st[0], 0) : 0), 0); }, 0);
+  return `<div class="day-head"><h1 class="big">Week of ${esc(fShort(mon))}</h1>
+    <div class="daynav"><button class="btn sm ghost" data-wk="-7">‹ Previous week</button><button class="btn sm" data-wk="0">This week</button><button class="btn sm ghost" data-wk="7">Next week ›</button></div>
+    <p class="muted">${done} of ${all} items done · about ${Math.round(catMin / 60)} h of CAT planned this week</p></div>
+  <div class="week">${days.map((iso, i) => { const sc = tot[i], s = dayState(iso);
+    return `<a class="wd${iso === t ? ' today' : ''}" href="#today" data-day="${iso}">
+      <div class="row spread"><h3>${esc(fMid(iso))}</h3><span class="small muted">${Math.round(sc.pct * 100)}%</span></div>
+      <div class="bar2"><i style="width:${Math.round(sc.pct * 100)}%"></i></div>
+      <ul>${sc.p.blocks.filter(countable).filter(b => !['scroll', 'steps', 'wake', 'shut'].includes(b.id)).map(b => `<li class="${s.c[b.id] ? 'dn' : ''}"><b>${s.c[b.id] ? '✓' : '·'}</b><span><span class="dot" style="background:var(${AREAS[b.area][1]})"></span> ${esc(b.title)}</span></li>`).join('')}</ul>
+    </a>`; }).join('')}</div>`;
+}
+function vRoadmap() {
+  const S = ST.set, t = todayISO(), span = diff(START, END);
+  const P = [['CAT · Foundation', START, '2027-03-14'], ['CAT · Concepts', '2027-03-15', '2027-06-13'], ['CAT · Practice', '2027-06-14', '2027-08-29'], ['CAT · Mock sprint', '2027-08-30', CAT_DAY], ['Other exams', addDays(CAT_DAY, 1), S.xat], ['Interview prep', addDays(S.xat, 1), '2028-01-31'], ['Interview season', '2028-02-01', '2028-04-30'], ['Get ready to join', '2028-05-01', END]];
+  const realP = CAT.length ? (() => { const f = p => CAT.find(c => c.p === p)?.d; return {Concepts: f('Concepts'), Practice: f('Practice'), 'Mock sprint': f('Mock sprint')}; })() : {};
+  if (realP.Concepts) { P[0][2] = addDays(realP.Concepts, -1); P[1][1] = realP.Concepts; }
+  if (realP.Practice) { P[1][2] = addDays(realP.Practice, -1); P[2][1] = realP.Practice; }
+  if (realP['Mock sprint']) { P[2][2] = addDays(realP['Mock sprint'], -1); P[3][1] = realP['Mock sprint']; }
+  const pos = iso => Math.max(0, Math.min(100, diff(START, iso) / span * 100));
+  const nowP = pos(t);
+  const ms = milestones();
+  const months = Object.entries(BOOKS);
+  return `<div class="day-head"><h1 class="big">From today to the MBA</h1><p class="muted">${diff(t < START ? START : t, END)} days to go. The red line is today.</p></div>
+  <section class="card"><div class="phases">${P.map(([n, a, b]) => `<div class="ph"><div><b>${esc(n)}</b><div class="small muted">${esc(fShort(a))} to ${esc(fShort(b))}</div></div>
+    <div class="track"><i class="${t >= a && t <= b ? 'now' : ''}" style="left:${pos(a)}%;width:${Math.max(1, pos(b) - pos(a))}%"></i>${t >= START && t <= END ? `<b style="left:${nowP}%"></b>` : ''}</div></div>`).join('')}</div></section>
+  <div class="grid two" style="margin-top:16px">
+    <section class="card"><h2 style="margin-bottom:6px">Milestones</h2><p class="small muted" style="margin-bottom:8px">Registration and result dates are estimates from past years. Check the official sites.</p>
+      <ol class="ms">${ms.map(([d, txt]) => { const k = diff(t, d); return `<li class="${k < 0 ? 'past' : ''}"><span><b>${esc(fShort(d))}</b> ${esc(d.slice(0, 4))}</span><span>${esc(txt)}</span><span class="small muted">${k === 0 ? 'today' : k > 0 ? 'in ' + k + ' d' : 'done'}</span></li>`; }).join('')}</ol></section>
+    <section class="card"><h2 style="margin-bottom:10px">Book of the month</h2>
+      <table><thead><tr><th>Month</th><th>Book</th></tr></thead><tbody>${months.map(([m, [b, a, w]]) => `<tr><td>${esc(fMonth(m + '-01'))}</td><td><b>${esc(b)}</b>${a ? ' · ' + esc(a) : ''}<div class="small muted">${esc(w)}</div></td></tr>`).join('')}</tbody></table></section>
+  </div>`;
+}
+function vProgress() {
+  const t = todayISO(), upto = t > END ? END : t;
+  const days = []; for (let d = START; d <= upto; d = addDays(d, 1)) days.push(d);
+  const sc = Object.fromEntries(days.map(d => [d, score(d)]));
+  const keptN = days.filter(d => kept(sc[d])).length;
+  let catMin = 0, gym = 0, books = 0, creative = 0, people = 0;
+  days.forEach(d => { const s = dayState(d); sc[d].p.blocks.forEach(b => { if (!s.c[b.id]) return;
+    if (b.id === 'cat' || b.id === 'top') catMin += b.steps ? b.steps.reduce((a, x) => a + x[0], 0) : 0;
+    if (b.id === 'gym' && /^Gym/.test(b.title)) gym++;
+    if (b.id === 'book' || b.id === 'news') books++;
+    if (b.area === 'create') creative++;
+    if (b.id === 'fun') people++; }); });
+  const seen = new Set(), bank = []; days.forEach(d => { if (dayState(d).c.vocab) { const w = dailyOf(d)?.w; if (w && !seen.has(w[0])) { seen.add(w[0]); bank.push(w); } } }); bank.sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const last30 = days.slice(-30), ar = {};
+  last30.forEach(d => { const s = dayState(d); sc[d].p.blocks.filter(countable).forEach(b => { const a = ar[b.area] = ar[b.area] || [0, 0]; a[1]++; if (s.c[b.id]) a[0]++; }); });
+  const all = []; for (let d = START; d <= END; d = addDays(d, 1)) all.push(d);
+  const byM = {}; all.forEach(d => (byM[d.slice(0, 7)] = byM[d.slice(0, 7)] || []).push(d));
+  const cell = d => { if (d > t) return `<a class="fut" href="#today" data-day="${d}" title="${esc(fMid(d))}"></a>`; const p = sc[d] ? sc[d].pct : 0; return `<a href="#today" data-day="${d}" title="${esc(fMid(d))}: ${Math.round(p * 100)}%" style="background:${p > 0 ? `color-mix(in srgb, var(--ink) ${Math.round(15 + p * 85)}%, transparent)` : 'var(--raised)'}${sc[d]?.min ? ';outline:2px solid var(--cat);outline-offset:-2px' : ''}"></a>`; };
+  return `<div class="day-head"><h1 class="big">${keptN ? `${keptN} good days so far` : 'Your first good day starts today'}</h1><p class="muted">A day counts when you finish 60% of it, or mark it as a minimum day.</p></div>
+  <div class="stats">
+    <div class="card"><div class="stat">${streak(upto)}</div><p class="small muted">day streak</p></div>
+    <div class="card"><div class="stat">${Math.round(catMin / 60)} h</div><p class="small muted">CAT study ticked</p></div>
+    <div class="card"><div class="stat">${gym}</div><p class="small muted">lifting sessions</p></div>
+    <div class="card"><div class="stat">${bank.length}</div><p class="small muted">words learned</p></div>
+  </div>
+  <div class="grid two" style="margin-top:16px">
+    <section class="card"><h2 style="margin-bottom:12px">Every day, at a glance</h2><div class="heatwrap">${Object.entries(byM).map(([m, ds]) => { const off = (parse(ds[0]).getDay() + 6) % 7; return `<div class="mon"><h4>${esc(fMonth(m + '-01'))}</h4><div class="cells">${'<span></span>'.repeat(off)}${ds.map(cell).join('')}</div></div>`; }).join('')}</div>
+      <p class="small muted" style="margin-top:10px">Darker means more done. A blue outline marks a minimum day. Tap a day to open it.</p></section>
+    <section class="card"><h2 style="margin-bottom:12px">Last 30 days by area</h2><div class="areas">${Object.keys(AREAS).filter(k => ar[k]).map(k => { const [a, b] = ar[k], p = b ? a / b : 0; return `<div class="area"><span><span class="dot" style="background:var(${AREAS[k][1]})"></span> ${esc(AREAS[k][0])}</span><div class="bar2"><i style="width:${Math.round(p * 100)}%;background:var(${AREAS[k][1]})"></i></div><b>${Math.round(p * 100)}%</b></div>`; }).join('') || '<p class="muted">Tick a few things off today and this fills in.</p>'}</div>
+      <p class="small muted" style="margin-top:12px">${people} social plans, ${creative} creative blocks and ${books} reading or news sessions ticked so far.</p></section>
+  </div>
+  <section class="card" style="margin-top:16px"><h2>Your word bank</h2><p class="small muted">Every word you ticked as used. Read through it before a VARC session or an essay.</p>
+    ${bank.length ? `<div class="wbank">${bank.map(([w, pos, m]) => `<div><b>${esc(w)}</b> <i class="muted">${esc(pos)}</i><br>${esc(m)}</div>`).join('')}</div>` : '<p class="muted" style="margin-top:8px">Tick "I used it in a sentence today" on the Today page and words collect here.</p>'}</section>`;
+}
+function vSetup() {
+  const S = ST.set, f = (k, label, type = 'time', extra = '') => `<label class="fld">${esc(label)}<input type="${type}" data-set="${k}" value="${esc(S[k] ?? '')}" ${extra}></label>`;
+  return `<div class="day-head"><h1 class="big">Setup</h1><p class="muted">Changes apply to every day of the plan. ${DB ? 'Settings and ticks sync to your other devices through your Claude account.' : 'Everything is saved in this browser. Use the backup below to move it to another device.'}</p></div>
+  <div class="grid">
+    <section class="card"><h2 style="margin-bottom:12px">Your day</h2><div class="form">
+      ${f('wake', 'Wake up (weekdays)')}${f('gymEnd', 'Gym ends')}${f('leave', 'Leave for office')}${f('home', 'Home and dinner')}${f('study', 'Evening study starts')}${f('bed', 'Lights out')}
+      ${f('payday', 'Payday (day of the month)', 'number', 'min="1" max="31"')}</div></section>
+    <section class="card"><h2 style="margin-bottom:12px">Dates</h2><div class="form">
+      ${f('vacFrom', 'Vacation from', 'date')}${f('vacTo', 'Vacation to', 'date')}${f('snap', 'SNAP test date', 'date')}${f('nmat', 'NMAT slot (if booked)', 'date')}${f('xat', 'XAT date', 'date')}${f('join', 'MBA joining date', 'date')}</div>
+      <p class="small muted" style="margin-top:10px">CAT is on ${esc(fLong(CAT_DAY))}, the date your CAT planner uses. SNAP, XAT and joining dates are estimates until you know yours.</p></section>
+    <section class="card"><h2 style="margin-bottom:12px">Your other apps</h2><div class="form">
+      ${f('planner', 'CAT planner link (https://…)', 'url', 'placeholder="https://"')}${f('uplift', 'Uplift link (https://…)', 'url', 'placeholder="https://"')}</div>
+      <p class="small muted" style="margin-top:10px">CAT sessions come from your planner's schedule and workouts from Uplift's Push / Pull / Legs / Core + Cardio plan. Log the details there; tick them off here. With links added, each block gets an Open button.</p></section>
+    <section class="card"><h2 style="margin-bottom:12px">Backup</h2>
+      <div class="row"><button class="btn sm" id="copy">Copy backup</button><button class="btn sm ghost" id="restore">Restore from the box below</button></div>
+      <textarea id="bk" style="margin-top:10px" placeholder="Paste a backup here to restore it"></textarea></section>
+  </div>`;
+}
+function render() {
+  const h = (location.hash || '#today').slice(1), v = ['today', 'week', 'roadmap', 'progress', 'setup'].includes(h) ? h : 'today';
+  view = v;
+  document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
+  if (!CAT.length) return;
+  $('#view').innerHTML = {today: vToday, week: vWeek, roadmap: vRoadmap, progress: vProgress, setup: vSetup}[v]();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.ck) { const s = ST.days[cur] = ST.days[cur] || {c:{}}; s.c = s.c || {}; if (el.checked) s.c[el.dataset.ck] = 1; else delete s.c[el.dataset.ck]; touchDay(cur); render(); }
+  else if (el.id === 'minday') { const s = ST.days[cur] = ST.days[cur] || {c:{}}; s.min = el.checked; touchDay(cur); render(); }
+  else if (el.id === 'pick' && el.value) { cur = el.value; render(); }
+  else if (el.dataset.set) { ST.set[el.dataset.set] = el.type === 'number' ? Number(el.value) || 1 : el.value; END = ST.set.join || DEF.join; touchSet(); toast('Saved'); }
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.three) { const s = ST.days[cur] = ST.days[cur] || {c:{}}; s.three = s.three || ['', '', '']; s.three[+el.dataset.three] = el.value; touchDay(cur); }
+  else if (el.id === 'log') { const s = ST.days[cur] = ST.days[cur] || {c:{}}; s.log = el.value; touchDay(cur); }
+});
+document.addEventListener('click', async e => {
+  const g = e.target.closest('[data-go]'), w = e.target.closest('[data-wk]'), dd = e.target.closest('[data-day]');
+  if (g) { cur = g.dataset.go === '0' ? todayISO() : addDays(cur, +g.dataset.go); render(); window.scrollTo(0, 0); }
+  else if (w) { cur = w.dataset.wk === '0' ? todayISO() : addDays(cur, +w.dataset.wk); render(); }
+  else if (dd) { cur = dd.dataset.day; }
+  else if (e.target.id === 'copy') { const txt = JSON.stringify(ST); $('#bk').value = txt; try { await navigator.clipboard.writeText(txt); toast('Backup copied'); } catch (x) { $('#bk').select(); toast('Select the text and copy it'); } }
+  else if (e.target.id === 'restore') {
+    try { const s = JSON.parse($('#bk').value); if (!s || typeof s.days !== 'object') throw 0;
+      ST = {days: s.days, set: {...DEF, ...(s.set || {})}, setT: Date.now()}; Object.values(ST.days).forEach(v => (v.t = Date.now()));
+      saveLocal(); Object.keys(ST.days).forEach(k => queueWrite('d' + k)); queueWrite('settings'); toast('Backup restored'); render(); }
+    catch (x) { toast('That backup could not be read'); }
+  }
+});
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+document.addEventListener('keydown', e => { if (view !== 'today' || busy()) return; if (e.key === 'ArrowLeft') { cur = addDays(cur, -1); render(); } if (e.key === 'ArrowRight') { cur = addDays(cur, 1); render(); } });
+
+/* ---------- load the CAT schedule ---------- */
+fetch('daily.json').then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.words)) { DAILY = j; render(); } }).catch(() => {});
+fetch('cat.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
+  CAT = data; CATM = Object.fromEntries(data.map(c => [c.d, c])); CAT_DAY = data[data.length - 1].d; END = ST.set.join || DEF.join;
+  render();
+}).catch(() => { $('#view').innerHTML = '<div class="card"><h2>The CAT schedule did not load</h2><p class="muted" style="margin-top:8px">Keep cat.json in the same folder as this page and open it from a web address (for example GitHub Pages), not as a file on your computer.</p></div>'; });
+render();
+/* Offline support when installed from your own site (GitHub Pages). Ignored inside Claude. */
+try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+}
+</script>
+</body>
+</html>
