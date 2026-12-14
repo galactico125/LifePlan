@@ -306,13 +306,13 @@ const POST = {
 };
 
 /* ---------- state ---------- */
-const DEF = {wake:'08:00', gymEnd:'10:00', leave:'11:00', home:'20:00', study:'20:30', bed:'00:30', payday:1, vacFrom:'2027-03-29', vacTo:'2027-04-02', snap:'2027-12-12', nmat:'', xat:'2028-01-02', join:'2028-06-30', planner:'', uplift:''};
+const DEF = {wake:'08:00', gymEnd:'10:00', leave:'11:00', home:'20:00', study:'20:30', bed:'00:30', payday:1, vacFrom:'2027-03-29', vacTo:'2027-04-02', snap:'2027-12-12', nmat:'', xat:'2028-01-02', join:'2028-06-30', planner:'', uplift:'', catDate:'2027-11-28', seasonStart:'2026-12-07', wdH:3, weH:3, share:60, catBase:0};
 const LS = 'lifeplan::v1';
 let ST = {days:{}, set:{...DEF}, setT:0};
 try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && typeof s === 'object') ST = {days: s.days || {}, set: {...DEF, ...(s.set || {})}, setT: s.setT || 0}; } catch (e) {}
 const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify(ST)); } catch (e) {} };
 const dayState = iso => ST.days[iso] || {c:{}};
-let CAT = [], CATM = {}, CAT_DAY = '2027-11-28', END = DEF.join, DAILY = null;
+let CAT = [], CAT_DAY = '2027-11-28', END = DEF.join, DAILY = null;
 const dailyOf = iso => { if (!DAILY) return null; const i = Math.max(0, diff(START, iso)); return {w: DAILY.words[i % DAILY.words.length], q: DAILY.trivia[i % DAILY.trivia.length], f: DAILY.facts[i % DAILY.facts.length]}; };
 
 /* ---------- sync through the Claude account (falls back to this browser) ---------- */
@@ -410,7 +410,7 @@ function touchSet() { ST.setT = Date.now(); saveLocal(); queueWrite('settings');
 function phaseOf(iso) {
   const S = ST.set;
   if (iso < START) return {k:'pre', n:'Before the plan'};
-  if (iso <= CAT_DAY) { const c = CATM[iso]; return {k:'cat', n: c ? `CAT · ${c.p}` : 'CAT prep'}; }
+  if (iso <= CAT_DAY) return {k:'cat', n:`CAT · ${phaseAt(iso)}`};
   if (iso <= S.xat) return {k:'ox', n:'Other exams'};
   if (iso <= '2028-01-31') return {k:'ip', n:'Interview prep'};
   if (iso <= '2028-04-30') return {k:'ip', n:'Interview season'};
@@ -446,22 +446,63 @@ function milestones() {
   if (S.join) m.push([S.join, 'Join the MBA']);
   return m.sort((a, b) => a[0] < b[0] ? -1 : 1);
 }
-function topUp(c, dow, iso) {
-  if (!c || c.s === 'Mock' || c.s === 'Exam' || /^Taper/.test(c.w)) return null;
-  if (iso === '2027-10-20' || iso === '2027-11-03') return {m:120, parts:[[120,'NMAT full mock in place of the top-up: NMAT rewards speed, so attempt everything']]};
-  if (iso === '2027-11-10') return {m:80, parts:[[60,'SNAP full mock in place of the top-up'],[20,'GK review']]};
-  const target = dow === 5 ? 90 : dow === 0 ? 240 : dow === 6 ? 0 : 180, gap = target - c.m;
+/* ---------- your CAT planner's session queue (Season mode) ----------
+   Same rules as the planner's "Suggested for today": sessions go in queue order, each day
+   takes new sessions up to your study hours x the share for new sessions (at least one),
+   and full mocks go on the next free weekend day. Each session has its own tick box. */
+let SUG = null, SUGKEY = '';
+const budgetMin = iso => { const w = parse(iso).getDay(); return Math.max(0, Number(w === 0 || w === 6 ? ST.set.weH : ST.set.wdH) || 0) * 60; };
+function doneMap() {
+  const m = {}, base = Math.max(0, Number(ST.set.catBase) || 0);
+  for (const [iso, s] of Object.entries(ST.days)) {
+    if (!s || !s.c) continue;
+    for (const k of Object.keys(s.c)) if (/^cs\d+$/.test(k) && s.c[k]) { const n = +k.slice(2); if (!m[n] || iso < m[n]) m[n] = iso; }
+  }
+  CAT.forEach(d => { if (d.n <= base && !m[d.n]) m[d.n] = 'before'; });
+  return m;
+}
+function sugMap() {
+  const t = todayISO(), S = ST.set;
+  const key = [t, S.catBase, S.wdH, S.weH, S.share, S.seasonStart, CAT.length].join('|') + '|' + Object.entries(ST.days).map(([k, v]) => v && v.c ? k + Object.keys(v.c).filter(x => /^cs/.test(x)).join('.') : '').join(',');
+  if (SUG && SUGKEY === key) return SUG;
+  const done = doneMap(), out = {}, used0 = {};
+  CAT.forEach(d => { const a = done[d.n]; if (a) { out[d.n] = a; used0[a] = (used0[a] || 0) + d.m; } });
+  const share = Math.min(100, Math.max(10, Number(S.share) || 60)) / 100, cap = x => budgetMin(x) * share;
+  const start = S.seasonStart || DEF.seasonStart;
+  let day = t < start ? start : t, used = day === t ? (used0[t] || 0) : 0, count = 0, guard = 0;
+  const mocksOn = {}, next = () => { day = addDays(day, 1); used = 0; count = 0; };
+  const left = CAT.filter(d => !done[d.n]);
+  left.forEach(d => {
+    const m = d.m || 60;
+    if (d.s === 'Mock') { let w = day; while ((parse(w).getDay() % 6 !== 0 || mocksOn[w]) && guard++ < 5000) w = addDays(w, 1); mocksOn[w] = 1; out[d.n] = w; return; }
+    while ((cap(day) < 15 || (count > 0 && used + m > cap(day)) || mocksOn[day]) && guard++ < 5000) next();
+    out[d.n] = day; used += m; count++;
+  });
+  const byDay = {};
+  let lastDate = '';
+  CAT.forEach(d => { const k = out[d.n]; if (k && k !== 'before') { (byDay[k] = byDay[k] || []).push(d); if (k > lastDate) lastDate = k; } });
+  SUG = {out, byDay, done, used0, next: left[0] || null, left: left.length, lastDate}; SUGKEY = key;
+  return SUG;
+}
+function phaseAt(iso) {
+  const g = sugMap(), x = CAT.find(d => g.out[d.n] && g.out[d.n] !== 'before' && g.out[d.n] >= iso);
+  return x ? x.p : (CAT.length ? CAT[CAT.length - 1].p : 'CAT prep');
+}
+function topUp(list, gap, iso, dow) {
+  if (iso === '2027-10-20' || iso === '2027-11-03') return {m:120, parts:[[120,'NMAT full mock: NMAT rewards speed, so attempt everything']]};
+  if (iso === '2027-11-10') return {m:80, parts:[[60,'SNAP full mock'],[20,'GK review']]};
   if (gap < 20) return null;
-  const text = c.st.map(x => x[1]).join(' '), parts = []; let left = gap;
+  const c = list[0] || CAT.find(d => d.n === (sugMap().next || {}).n) || {}, text = list.map(d => d.st.map(x => x[1]).join(' ')).join(' '), parts = [];
+  let left = gap;
   if (!/daily RC|one RC timed/i.test(text) && left >= 12) { parts.push([12,'Daily RC, timed']); left -= 12; }
   parts.push([10,'Flashcards']); left -= 10;
   if (left >= 15) { parts.push([15,'Re-solve due errors from the Error log']); left -= 15; }
   if (dow === 3 && iso >= '2027-06-14' && left >= 20) { parts.push([20,'XAT Decision Making: one set']); left -= 20; }
   if (left >= 10) {
-    if (c.p === 'Foundation' || c.p === 'Concepts') parts.push([left, c.q ? `Extra Quant practice on this week's topic (${c.q})` : 'Mixed Quant practice']);
+    if (!c.p || c.p === 'Foundation' || c.p === 'Concepts') parts.push([left, c.q ? `Extra Quant practice on the current topic (${c.q})` : 'Mixed Quant practice']);
     else { const dl = Math.min(25, left); parts.push([dl,'One extra DILR set, timed']); left -= dl; if (left >= 10) parts.push([left,'Quant practice on the top topic in your planner\'s Weak-spot finder']); }
   }
-  return {m: parts.reduce((s, p) => s + p[0], 0), parts};
+  return {m: parts.reduce((x, p) => x + p[0], 0), parts};
 }
 function gymBlock(iso, dow, at) {
   if (iso === CAT_DAY) return null;
@@ -479,7 +520,7 @@ function gymBlock(iso, dow, at) {
 function bookOf(iso) { const b = BOOKS[iso.slice(0, 7)]; return b ? b : ['your book of the month','','']; }
 function weekNo(iso) { return Math.floor(diff(START, iso) / 7); }
 function dayPlan(iso) {
-  const S = ST.set, d = parse(iso), dow = d.getDay(), ph = phaseOf(iso), c = CATM[iso];
+  const S = ST.set, d = parse(iso), dow = d.getDay(), ph = phaseOf(iso);
   const blocks = [], B = o => { if (o) blocks.push(o); };
   const vac = S.vacFrom && S.vacTo && iso >= S.vacFrom && iso <= S.vacTo;
   const first = iso.slice(8) === '01', [bk, by, why] = bookOf(iso);
@@ -494,7 +535,7 @@ function dayPlan(iso) {
 
   if (iso === CAT_DAY) {
     B({id:'wake', at:clock(toMin(S.wake) - 60), area:'habit', title:'Wake early, light breakfast, leave with time to spare'});
-    B({id:'cat', area:'cat', title: c ? c.t : 'CAT 2027', note:'Admit card, ID, water. Trust the work. All the best.', steps: c ? c.st : null, link:'planner'});
+    B({id:'cat', area:'cat', title:'CAT 2027', note:'Admit card, ID, water. Trust the work. All the best.', link:'planner'});
     B({id:'rest', area:'habit', title:'Rest of the day off: celebrate with people you like'});
     MS.forEach((m, i) => B({id:'m' + i, area:'admin', title:m[1]}));
     return {iso, ph, blocks, vac:false};
@@ -513,13 +554,29 @@ function dayPlan(iso) {
     MS.forEach((m, i) => B({id:'m' + i, area:'admin', title:m[1]}));
     return {iso, ph, blocks, vac:true};
   }
-  const catBlock = (start, withTop) => {
-    if (!c) return null;
-    const top = withTop ? topUp(c, dow, iso) : null, total = c.m + (top ? top.m : 0);
-    const mock = c.s === 'Mock';
-    B({id:'cat', at:range(start, mock ? c.m : Math.min(total, 300)), area:'cat', title:`CAT: ${c.t}`, note:`${c.m} min from your planner${c.tp ? ' · ' + c.tp : ''}. Phone in another room.`, steps:c.st, deliver:c.dl, mvd:c.mvd, link:'planner'});
-    if (top) B({id:'top', area:'cat', title:`CAT top-up to reach ${dow === 0 ? 'about 4 h' : dow === 5 ? '1.5 h' : 'about 3 h'} (${top.m} min)`, steps:top.parts});
-    return total;
+  const catBlock = start => {
+    const g = sugMap(), t = todayISO(), list = g.byDay[iso] || [], budget = budgetMin(iso);
+    const future = iso > t, proj = future ? ' Projected from where you are today; it moves if you finish sessions earlier or later.' : '';
+    const doneToday = list.filter(x => g.done[x.n] === iso), anyDone = doneToday.length > 0;
+    let at = start, planned = 0;
+    const extras = [];
+    const sessBlock = (x, extra, when) => {
+      const mock = x.s === 'Mock';
+      B({id:'cs' + x.n, at: when, area:'cat', opt: extra,
+        title: `${extra ? 'Next session, if you have time: ' : 'CAT: '}Session ${x.n} · ${x.t}`,
+        note: `${x.m} min${x.tp ? ' · ' + x.tp : ''}${mock ? '. Your planner puts full mocks on the next free weekend day.' : extra ? '. Your planner suggests it because you finished today\'s session.' : '. From your planner\'s session plan. Phone in another room.'}${proj}`,
+        steps: x.st, deliver: x.dl, mvd: x.mvd, link: 'planner'});
+    };
+    list.forEach(x => {
+      const extra = iso === t && anyDone && g.done[x.n] !== iso && x.s !== 'Mock';
+      if (extra) { extras.push(x); return; }
+      sessBlock(x, false, range(at, x.m)); at += x.m; planned += x.m;
+    });
+    if (!list.length && iso < t) { B({id:'catnone', area:'cat', title:'CAT: no planner session ticked on this day', nock:true}); return; }
+    if (list.some(x => x.s === 'Mock')) { extras.forEach(x => sessBlock(x, true, 'Extra')); return; }
+    const top = topUp(list.filter(x => x.s !== 'Mock' && !extras.includes(x)), budget - planned, iso, dow);
+    if (top) B({id:'top', at: range(at, top.m), area:'cat', title: list.length ? `Revision, flashcards and practice (${top.m} min)` : `CAT: revision, flashcards and practice (${top.m} min)`, note: list.length ? `The rest of your ${budget / 60} h study time, as your planner suggests.` : 'No new session is suggested for this day; use the time for revision and practice.', steps: top.parts});
+    extras.forEach(x => sessBlock(x, true, 'Extra'));
   };
   const postBlocks = (start, len) => {
     const items = (POST[ph.k] || {})[dow];
@@ -538,23 +595,22 @@ function dayPlan(iso) {
     if (iso === lastWk) B({id:'wins', area:'work', title:'Write this month\'s MukkaMaar wins note', note:'The problem, what the data showed, what you changed, the result in numbers. These become your CV points and interview stories.'});
     B({id:'book', at:'6 pm', area:'read', title:`Commute home: ${bookTitle}, about 25 pages`, note: first ? `New book this month: ${why}.` : ''});
     B({id:'dinner', at:clock(toMin(S.home)), area:'habit', title:'Dinner, phone away', nock:true});
-    if (ph.k === 'cat') catBlock(study, true);
+    if (ph.k === 'cat') catBlock(study);
     else postBlocks(study, ph.k === 'ox' ? 120 : 75);
-    if (dow === 5) B({id:'free', area:'people', title:'Free evening: rest, friends, a film', nock:true});
     B({id:'shut', at:clock(toMin(S.bed) - 60), area:'habit', title:'Shutdown: tomorrow\'s 3 things and today\'s one line', note:'Fill them in on the right (or below on your phone).'});
     B({id:'scroll', area:'habit', title:'Social apps under 30 minutes today'});
     B({id:'lights', at:clock(toMin(S.bed)), area:'habit', title:'Lights out', nock:true});
   } else if (dow === 6) {
     B({id:'wake', at:clock(toMin(S.wake) + 30), area:'habit', title:'Sleep in, then no phone for the first 20 minutes'});
     B(gymBlock(iso, dow, range(toMin(S.wake) + 60, 60)));
-    if (ph.k === 'cat') { catBlock(toMin(S.wake) + 150, false); if (iso >= '2027-06-14') B({id:'gk', area:'cat', title:'GK for XAT and SNAP (15 min)'}); }
+    if (ph.k === 'cat') { catBlock(toMin(S.wake) + 150); if (iso >= '2027-06-14') B({id:'gk', area:'cat', title:'GK for XAT and SNAP (15 min)'}); }
     else postBlocks(toMin(S.wake) + 150, ph.k === 'ox' ? 180 : 60);
     B({id:'fun', at:'Afternoon', area:'people', title:`Fun and people: ${FUN[wk % FUN.length]}`, note:'Decide by Thursday. One plan is enough.'});
     const photoWeek = wk % 2 === 0;
     B({id:'create', at:'Evening', area:'create', title: photoWeek ? `Photo walk, 90 min: ${PHOTO[Math.floor(wk / 2) % PHOTO.length]}` : (iso > CAT_DAY && iso < '2028-05-01' ? 'Screenplay: write 2 pages (90 min)' : 'Writing, 90 min: this month\'s essay, scene or short story'), note: iso === lastSat ? 'Last Saturday of the month: post a set of your 8 to 10 best photos.' : ''});
   } else {
     B({id:'wake', at:clock(toMin(S.wake) + 60), area:'habit', title:'Wake up: no phone for the first 20 minutes'});
-    if (ph.k === 'cat') { const mock = c && c.s === 'Mock'; catBlock(toMin(S.wake) + 90, !mock); }
+    if (ph.k === 'cat') catBlock(toMin(S.wake) + 90);
     else postBlocks(toMin(S.wake) + 90, ph.k === 'ox' ? 120 : 60);
     B({id:'lunch', at:'Lunch', area:'people', title:'Lunch with family or friends', nock:true});
     B({id:'book', at:'Afternoon', area:'read', title:`Read ${bookTitle}, 45 min`});
@@ -594,7 +650,7 @@ function blockHTML(b, s) {
   if (b.deliver && b.deliver.length) det.push(`<p class="small" style="margin-top:8px"><b>Done means:</b> ${b.deliver.map(esc).join(' · ')}</p>`);
   if (b.mvd) det.push(`<p class="small" style="margin-top:6px"><b>Bad day?</b> ${esc(b.mvd)}</p>`);
   const link = b.link ? linkFor(b.link) : '';
-  const open = ['gym', 'cat', 'top', 'study'].includes(b.id);
+  const open = ['gym', 'cat', 'top', 'study'].includes(b.id) || (/^cs\d/.test(b.id) && !b.opt);
   return `<li class="${on ? 'done' : ''}${b.opt ? ' opt' : ''}">
     ${b.nock ? '<span class="nock"><i></i></span>' : `<label class="ck"><input type="checkbox" data-ck="${esc(b.id)}" ${on ? 'checked' : ''} aria-label="${esc(b.title)}"></label>`}
     <span class="t">${esc(b.at || '')}</span>
@@ -636,7 +692,8 @@ function vToday() {
       </section>
       <section class="card"><div class="row spread"><div><div class="stat">${streak(t < START ? START : t)}</div><p class="small muted">day streak</p></div>
         ${toCat >= 0 ? `<div><div class="stat">${toCat}</div><p class="small muted">days to CAT</p></div>` : ''}
-        <div><div class="stat">${Math.max(0, toJoin)}</div><p class="small muted">days to the MBA</p></div></div></section>
+        <div><div class="stat">${Math.max(0, toJoin)}</div><p class="small muted">days to the MBA</p></div></div>
+        ${CAT.length && iso <= CAT_DAY ? `<p class="small muted" style="margin-top:10px">CAT planner: ${CAT.length - sugMap().left} of ${CAT.length} sessions done${sugMap().next ? ` · Session ${sugMap().next.n} is next` : ''}. If this doesn't match your planner, fix it in Setup.</p>` : ''}</section>
       <section class="card"><h3 style="margin-bottom:10px">Shutdown</h3>
         <div class="fld">Tomorrow's 3 things</div>
         ${[0, 1, 2].map(i => `<input type="text" data-three="${i}" value="${esc(three[i] || '')}" placeholder="${['One CAT task', 'One work task', 'One life task'][i]}" style="margin-top:6px">`).join('')}
@@ -659,7 +716,7 @@ function vWeek() {
   const mon = mondayOf(clampDay(cur)), t = todayISO();
   const days = [...Array(7)].map((_, i) => addDays(mon, i)).filter(x => x >= START && x <= END);
   const tot = days.map(score), done = tot.reduce((a, x) => a + x.done, 0), all = tot.reduce((a, x) => a + x.total, 0);
-  const catMin = days.reduce((a, x) => { const p = dayPlan(x); return a + p.blocks.filter(b => b.id === 'cat' || b.id === 'top').reduce((s, b) => s + (b.steps ? b.steps.reduce((q, st) => q + st[0], 0) : 0), 0); }, 0);
+  const catMin = days.reduce((a, x) => { const p = dayPlan(x); return a + p.blocks.filter(b => (/^cs\d/.test(b.id) && !b.opt) || b.id === 'top').reduce((s, b) => s + (b.steps ? b.steps.reduce((q, st) => q + st[0], 0) : 0), 0); }, 0);
   return `<div class="day-head"><h1 class="big">Week of ${esc(fShort(mon))}</h1>
     <div class="daynav"><button class="btn sm ghost" data-wk="-7">‹ Previous week</button><button class="btn sm" data-wk="0">This week</button><button class="btn sm ghost" data-wk="7">Next week ›</button></div>
     <p class="muted">${done} of ${all} items done · about ${Math.round(catMin / 60)} h of CAT planned this week</p></div>
@@ -672,16 +729,18 @@ function vWeek() {
 }
 function vRoadmap() {
   const S = ST.set, t = todayISO(), span = diff(START, END);
-  const P = [['CAT · Foundation', START, '2027-03-14'], ['CAT · Concepts', '2027-03-15', '2027-06-13'], ['CAT · Practice', '2027-06-14', '2027-08-29'], ['CAT · Mock sprint', '2027-08-30', CAT_DAY], ['Other exams', addDays(CAT_DAY, 1), S.xat], ['Interview prep', addDays(S.xat, 1), '2028-01-31'], ['Interview season', '2028-02-01', '2028-04-30'], ['Get ready to join', '2028-05-01', END]];
-  const realP = CAT.length ? (() => { const f = p => CAT.find(c => c.p === p)?.d; return {Concepts: f('Concepts'), Practice: f('Practice'), 'Mock sprint': f('Mock sprint')}; })() : {};
-  if (realP.Concepts) { P[0][2] = addDays(realP.Concepts, -1); P[1][1] = realP.Concepts; }
-  if (realP.Practice) { P[1][2] = addDays(realP.Practice, -1); P[2][1] = realP.Practice; }
-  if (realP['Mock sprint']) { P[2][2] = addDays(realP['Mock sprint'], -1); P[3][1] = realP['Mock sprint']; }
+  const g = sugMap(), when = n => { const v = g.out[n]; return v && v !== 'before' ? v : START; };
+  const firstOf = p => { const xs = CAT.filter(d => d.p === p); return xs.length ? xs.map(d => when(d.n)).sort()[0] : null; };
+  const catPh = ['Foundation', 'Concepts', 'Practice', 'Mock sprint'].map(p => [p, firstOf(p)]).filter(x => x[1]);
+  const P = catPh.map(([p, a], i) => ['CAT · ' + p, a < START ? START : a, i < catPh.length - 1 ? addDays(catPh[i + 1][1], -1) : CAT_DAY])
+    .concat([['Other exams', addDays(CAT_DAY, 1), S.xat], ['Interview prep', addDays(S.xat, 1), '2028-01-31'], ['Interview season', '2028-02-01', '2028-04-30'], ['Get ready to join', '2028-05-01', END]]);
+  const late = g.lastDate && g.lastDate > CAT_DAY;
   const pos = iso => Math.max(0, Math.min(100, diff(START, iso) / span * 100));
   const nowP = pos(t);
   const ms = milestones();
   const months = Object.entries(BOOKS);
   return `<div class="day-head"><h1 class="big">From today to the MBA</h1><p class="muted">${diff(t < START ? START : t, END)} days to go. The red line is today.</p></div>
+  <section class="card" style="margin-bottom:16px${late ? ';border-color:var(--admin)' : ''}"><b>Your CAT planner queue:</b> ${CAT.length - g.left} of ${CAT.length} sessions done${g.next ? `, Session ${g.next.n} is next` : ''}. At ${esc(String(S.wdH))} h on weekdays and ${esc(String(S.weH))} h at weekends, the last session lands on ${g.lastDate ? esc(fLong(g.lastDate)) : 'the day you finish'}${late ? `, <b>after CAT on ${esc(fShort(CAT_DAY))}</b>. To catch up, raise your hours in the planner's Analysis tab (Your goals) and in Setup here, or do a second session on lighter days.` : `, before CAT on ${esc(fShort(CAT_DAY))}.`} The CAT phases below move with your progress.</section>
   <section class="card"><div class="phases">${P.map(([n, a, b]) => `<div class="ph"><div><b>${esc(n)}</b><div class="small muted">${esc(fShort(a))} to ${esc(fShort(b))}</div></div>
     <div class="track"><i class="${t >= a && t <= b ? 'now' : ''}" style="left:${pos(a)}%;width:${Math.max(1, pos(b) - pos(a))}%"></i>${t >= START && t <= END ? `<b style="left:${nowP}%"></b>` : ''}</div></div>`).join('')}</div></section>
   <div class="grid two" style="margin-top:16px">
@@ -698,7 +757,7 @@ function vProgress() {
   const keptN = days.filter(d => kept(sc[d])).length;
   let catMin = 0, gym = 0, books = 0, creative = 0, people = 0;
   days.forEach(d => { const s = dayState(d); sc[d].p.blocks.forEach(b => { if (!s.c[b.id]) return;
-    if (b.id === 'cat' || b.id === 'top') catMin += b.steps ? b.steps.reduce((a, x) => a + x[0], 0) : 0;
+    if (/^cs\d/.test(b.id) || b.id === 'top') catMin += b.steps ? b.steps.reduce((a, x) => a + x[0], 0) : 0;
     if (b.id === 'gym' && /^Gym/.test(b.title)) gym++;
     if (b.id === 'book' || b.id === 'news') books++;
     if (b.area === 'create') creative++;
@@ -754,10 +813,17 @@ function vSetup() {
       ${f('payday', 'Payday (day of the month)', 'number', 'min="1" max="31"')}</div></section>
     <section class="card"><h2 style="margin-bottom:12px">Dates</h2><div class="form">
       ${f('vacFrom', 'Vacation from', 'date')}${f('vacTo', 'Vacation to', 'date')}${f('snap', 'SNAP test date', 'date')}${f('nmat', 'NMAT slot (if booked)', 'date')}${f('xat', 'XAT date', 'date')}${f('join', 'MBA joining date', 'date')}</div>
-      <p class="small muted" style="margin-top:10px">CAT is on ${esc(fLong(CAT_DAY))}, the date your CAT planner uses. SNAP, XAT and joining dates are estimates until you know yours.</p></section>
+      <p class="small muted" style="margin-top:10px">SNAP, XAT and joining dates are estimates until you know yours.</p></section>
+    <section class="card"><h2 style="margin-bottom:6px">Your CAT planner</h2>
+      <p class="small muted" style="margin-bottom:12px">Life plan follows your planner's Season queue: the same sessions, in the same order, packed into your study hours the same way as the planner's "Suggested for today". Tick each session here when you tick it in the planner. Keep these numbers the same as in the planner (Analysis tab, Your goals).</p>
+      <div class="form">
+        <label class="fld">Next session in your planner<input type="number" data-next="1" min="1" max="${CAT.length + 1}" value="${sugMap().next ? sugMap().next.n : CAT.length + 1}"></label>
+        ${f('wdH', 'Study hours on a weekday', 'number', 'min="0" max="12" step="0.5"')}${f('weH', 'Study hours on a weekend day', 'number', 'min="0" max="14" step="0.5"')}${f('share', 'Share of study time for new sessions, %', 'number', 'min="10" max="100" step="5"')}
+        ${f('seasonStart', 'Season start', 'date')}${f('catDate', 'CAT date', 'date')}</div>
+      <p class="small muted" style="margin-top:10px">If your planner shows a different session today, type its session number in "Next session" and everything before it counts as done.</p></section>
     <section class="card"><h2 style="margin-bottom:12px">Your other apps</h2><div class="form">
       ${f('planner', 'CAT planner link (https://…)', 'url', 'placeholder="https://"')}${f('uplift', 'Uplift link (https://…)', 'url', 'placeholder="https://"')}</div>
-      <p class="small muted" style="margin-top:10px">CAT sessions come from your planner's schedule and workouts from Uplift's Push / Pull / Legs / Core + Cardio plan. Log the details there; tick them off here. With links added, each block gets an Open button.</p></section>
+      <p class="small muted" style="margin-top:10px">CAT sessions come from your planner's session queue and workouts from Uplift's Push / Pull / Legs / Core + Cardio plan. Log the details there; tick them off here. With links added, each block gets an Open button.</p></section>
     ${IN_CLAUDE ? '' : syncCard()}
     <section class="card"><h2 style="margin-bottom:12px">Backup</h2>
       <div class="row"><button class="btn sm" id="copy">Copy backup</button><button class="btn sm ghost" id="restore">Restore from the box below</button></div>
@@ -766,7 +832,7 @@ function vSetup() {
 }
 function render() {
   const h = (location.hash || '#today').slice(1), v = ['today', 'week', 'roadmap', 'progress', 'setup'].includes(h) ? h : 'today';
-  view = v;
+  view = v; CAT_DAY = ST.set.catDate || DEF.catDate; END = ST.set.join || DEF.join;
   document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
   if (!CAT.length) return;
   $('#view').innerHTML = {today: vToday, week: vWeek, roadmap: vRoadmap, progress: vProgress, setup: vSetup}[v]();
@@ -780,7 +846,15 @@ document.addEventListener('change', e => {
   else if (el.id === 'minday') { const s = ST.days[cur] = ST.days[cur] || {c:{}}; s.min = el.checked; touchDay(cur); render(); }
   else if (el.id === 'pick' && el.value) { cur = el.value; render(); }
   else if (el.dataset.dev) { DEV[el.dataset.dev] = el.value.trim(); DEV.since = 0; DEV.pushed = 0; saveDev(); if (gOn()) gSync(true); else render(); }
-  else if (el.dataset.set) { ST.set[el.dataset.set] = el.type === 'number' ? Number(el.value) || 1 : el.value; END = ST.set.join || DEF.join; touchSet(); toast('Saved'); }
+  else if (el.dataset.next) {
+    const n = Math.round(Number(el.value));
+    if (n >= 1) {
+      ST.set.catBase = Math.max(0, n - 1);
+      for (const [k, v] of Object.entries(ST.days)) if (v && v.c) { let ch = false; for (const x of Object.keys(v.c)) if (/^cs\d+$/.test(x) && +x.slice(2) >= n) { delete v.c[x]; ch = true; } if (ch) touchDay(k); }
+      touchSet(); toast(`Matched to your planner: Session ${n} is next`); render();
+    }
+  }
+  else if (el.dataset.set) { const k = el.dataset.set; ST.set[k] = el.type === 'number' ? (el.value === '' || isNaN(Number(el.value)) ? DEF[k] : Number(el.value)) : el.value; END = ST.set.join || DEF.join; touchSet(); toast('Saved'); }
 });
 document.addEventListener('input', e => {
   const el = e.target;
@@ -809,7 +883,7 @@ document.addEventListener('keydown', e => { if (view !== 'today' || busy()) retu
 /* ---------- load the CAT schedule ---------- */
 fetch('daily.json').then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.words)) { DAILY = j; render(); } }).catch(() => {});
 fetch('cat.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
-  CAT = data; CATM = Object.fromEntries(data.map(c => [c.d, c])); CAT_DAY = data[data.length - 1].d; END = ST.set.join || DEF.join;
+  CAT = data.filter(d => d && d.n);
   render(); gSync(false);
 }).catch(() => { $('#view').innerHTML = '<div class="card"><h2>The CAT schedule did not load</h2><p class="muted" style="margin-top:8px">Keep cat.json in the same folder as this page and open it from a web address (for example GitHub Pages), not as a file on your computer.</p></div>'; });
 render();
