@@ -92,6 +92,10 @@ textarea{min-height:80px;resize:vertical}
 .tl ol,.tl ul{margin:6px 0 0;padding-left:20px;font-size:.92rem}
 .tl ol li,.tl ul li{display:list-item;border:0;padding:2px 0}
 .tl .note{font-size:.9rem;color:var(--muted);margin-top:4px}
+.tl .ctl{margin-top:6px}.lnk{background:none;border:0;padding:6px 0;min-height:32px;font-size:.86rem;font-weight:600;color:var(--muted);text-decoration:underline;cursor:pointer}
+.tl .editor{margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--field)}
+.tl li.skipped .ttl{color:var(--muted);text-decoration:line-through}
+.addf{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.addf input{flex:1}
 .tl .opt .ttl::after{content:" · optional";font-weight:500;color:var(--muted);font-size:.85rem}
 @media(max-width:520px){.tl li{grid-template-columns:44px minmax(0,1fr)}.tl .t{grid-column:2;padding-top:0;order:-1}.tl .ck,.tl .nock{grid-row:span 2}}
 .side{display:grid;gap:16px;align-content:start}
@@ -265,7 +269,7 @@ const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.a
 
 /* ---------- fixed plan content ---------- */
 const START = '2026-12-15';
-const AREAS = {cat:['CAT and exams','--cat'], gym:['Fitness','--gym'], work:['Work','--work'], read:['Reading and news','--read'], create:['Creative','--create'], people:['People and fun','--people'], money:['Money','--money'], admin:['Milestones','--admin'], habit:['Habits','--habit']};
+const AREAS = {cat:['CAT and exams','--cat'], gym:['Fitness','--gym'], work:['Work','--work'], read:['Reading and news','--read'], create:['Creative','--create'], people:['People and fun','--people'], money:['Money','--money'], admin:['Milestones','--admin'], habit:['Habits','--habit'], other:['Your own','--mid']};
 
 /* Uplift: "Push / Pull / Legs / Core + Cardio", the PDF plan. [exercise, sets, reps] */
 const UPLIFT = {
@@ -518,9 +522,13 @@ function gymBlock(iso, dow, at) {
   if (dow === 5) return {id:'gym', at, area:'gym', title:'Active rest: a 30 to 40 minute walk', note:'Recovery day. Pickleball counts too.'};
   return null;
 }
-function bookOf(iso) { const b = BOOKS[iso.slice(0, 7)]; return b ? b : ['your book of the month','','']; }
+function bookOf(iso) {
+  const my = ST.set.myBook;
+  if (my && my.t && (!my.from || iso >= my.from)) return [my.t, my.a || '', 'your own pick'];
+  const b = BOOKS[iso.slice(0, 7)]; return b ? b : ['your book of the month','',''];
+}
 function weekNo(iso) { return Math.floor(diff(START, iso) / 7); }
-function dayPlan(iso) {
+function basePlan(iso) {
   const S = ST.set, d = parse(iso), dow = d.getDay(), ph = phaseOf(iso);
   const blocks = [], B = o => { if (o) blocks.push(o); };
   const vac = S.vacFrom && S.vacTo && iso >= S.vacFrom && iso <= S.vacTo;
@@ -627,7 +635,18 @@ function dayPlan(iso) {
   B({id:'pickle', area:'gym', title:'Played pickleball', opt:true});
   return {iso, ph, blocks, vac:false};
 }
-const countable = b => !b.nock && !b.opt;
+/* Your changes to a day: "did something else instead", "skip today" and your own added items. */
+function dayPlan(iso) {
+  const p = basePlan(iso), s = dayState(iso), sw = s.sw || {}, sk = s.skip || {};
+  p.blocks = p.blocks.map(b => {
+    if (sk[b.id]) return {...b, skipped:true};
+    if (sw[b.id]) return {...b, swapped:true, title:`Instead: ${sw[b.id]}`, note:`Planned: ${b.title}`, steps:null, list:null, deliver:null, mvd:null, link:null};
+    return b;
+  });
+  (s.extra || []).forEach(x => p.blocks.push({id:x.id, area:'other', title:x.t, mine:true}));
+  return p;
+}
+const countable = b => !b.nock && !b.opt && !b.skipped;
 function score(iso) {
   const p = dayPlan(iso), s = dayState(iso), list = p.blocks.filter(countable);
   const done = list.filter(b => s.c[b.id]).length;
@@ -643,8 +662,19 @@ function linkFor(kind) {
   if (!/^https:\/\//.test(u || '')) return '';
   return `<a class="btn sm ghost" href="${esc(u)}" target="_blank" rel="noopener">Open ${kind === 'planner' ? 'CAT planner' : 'Uplift'}</a>`;
 }
+let EDIT = null;
 function blockHTML(b, s) {
   const on = !!s.c[b.id], color = AREAS[b.area]?.[1] || '--mid';
+  if (b.skipped) return `<li class="skipped"><span class="nock"><i></i></span><span class="t">${esc(b.at || '')}</span>
+    <div class="body"><div class="ttl">${esc(b.title)}</div><p class="note">Skipped today, so it doesn't count against you.</p>
+    <div class="row" style="margin-top:6px"><button class="btn sm ghost" data-undo="${esc(b.id)}">Put it back</button></div></div></li>`;
+  const canChange = !b.nock && !b.mine && ['gym','top','study','book','news','mit','wins','fun','create','write','review','gk','rc','photo'].includes(b.id);
+  const editing = EDIT === b.id;
+  const ctrl = b.mine ? `<button class="lnk" data-rm="${esc(b.id)}">Remove</button>`
+    : canChange ? (editing ? '' : `<button class="lnk" data-chg="${esc(b.id)}">${b.swapped ? 'Change' : 'Did something else?'}</button>`)
+    : (/^cs\d/.test(b.id) && !b.opt ? '<span class="small muted">Not today? Leave it unticked and it moves to tomorrow.</span>' : '');
+  const editor = editing ? `<div class="editor"><label class="fld">What did you do instead?<input type="text" id="swapin" value="${esc((s.sw || {})[b.id] || '')}" placeholder="e.g. Football with friends, or read Sapiens"></label>
+    <div class="row" style="margin-top:8px"><button class="btn sm primary" data-swsave="${esc(b.id)}">Save, and count it done</button><button class="btn sm ghost" data-skip="${esc(b.id)}">Skip it today</button>${b.swapped ? `<button class="btn sm ghost" data-undo="${esc(b.id)}">Back to the plan</button>` : ''}<button class="btn sm ghost" data-cancel="1">Cancel</button></div></div>` : '';
   const det = [];
   if (b.steps && b.steps.length) det.push(`<ol>${b.steps.map(([m, t]) => `<li><b>${m} min</b> · ${esc(t)}</li>`).join('')}</ol>`);
   if (b.list && b.list.length) det.push(`<ul>${b.list.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`);
@@ -659,7 +689,8 @@ function blockHTML(b, s) {
       <div class="meta"><span class="chip"><span class="dot" style="background:var(${color})"></span>${esc(AREAS[b.area]?.[0] || '')}</span></div>
       ${b.note ? `<p class="note">${esc(b.note)}</p>` : ''}
       ${det.length ? `<details ${open ? 'open' : ''}><summary>${b.steps ? 'Steps' : 'Details'}</summary>${det.join('')}</details>` : ''}
-      ${link ? `<div style="margin-top:8px">${link}</div>` : ''}
+      ${link || b.id === 'book' ? `<div class="row" style="margin-top:8px">${link}${b.id === 'book' && !b.swapped ? '<a class="btn sm ghost" href="#setup">Reading something else?</a>' : ''}</div>` : ''}
+      ${ctrl ? `<div class="ctl">${ctrl}</div>` : ''}${editor}
     </div></li>`;
 }
 function streak(upto) {
@@ -684,7 +715,8 @@ function vToday() {
     </div></div>
   ${doseHTML(iso, s, p)}
   <div class="grid two">
-    <section class="card"><ol class="tl">${p.blocks.filter(b => !b.side).map(b => blockHTML(b, s)).join('')}</ol></section>
+    <section class="card"><ol class="tl">${p.blocks.filter(b => !b.side).map(b => blockHTML(b, s)).join('')}</ol>
+      <form class="addf" id="addf"><input type="text" id="addt" placeholder="Add something you did or plan to do today" aria-label="Add your own item"><button class="btn sm primary" type="submit">Add</button></form></section>
     <aside class="side">
       <section class="card ink">
         <div class="ring"><div class="stat" id="pct">${Math.round(sc.pct * 100)}%</div><div><b>${sc.done} of ${sc.total} done</b><p class="small muted">${kept(sc) ? 'This day counts toward your streak.' : 'Reach 60%, or mark a minimum day.'}</p></div></div>
@@ -747,7 +779,7 @@ function vRoadmap() {
   <div class="grid two" style="margin-top:16px">
     <section class="card"><h2 style="margin-bottom:6px">Milestones</h2><p class="small muted" style="margin-bottom:8px">Registration and result dates are estimates from past years. Check the official sites.</p>
       <ol class="ms">${ms.map(([d, txt]) => { const k = diff(t, d); return `<li class="${k < 0 ? 'past' : ''}"><span><b>${esc(fShort(d))}</b> ${esc(d.slice(0, 4))}</span><span>${esc(txt)}</span><span class="small muted">${k === 0 ? 'today' : k > 0 ? 'in ' + k + ' d' : 'done'}</span></li>`; }).join('')}</ol></section>
-    <section class="card"><h2 style="margin-bottom:10px">Book of the month</h2>
+    <section class="card"><h2 style="margin-bottom:4px">Book of the month</h2><p class="small muted" style="margin-bottom:10px">Reading something else? Set it in Setup, under Reading. The list picks up again when you finish.</p>
       <table><thead><tr><th>Month</th><th>Book</th></tr></thead><tbody>${months.map(([m, [b, a, w]]) => `<tr><td>${esc(fMonth(m + '-01'))}</td><td><b>${esc(b)}</b>${a ? ' · ' + esc(a) : ''}<div class="small muted">${esc(w)}</div></td></tr>`).join('')}</tbody></table></section>
   </div>`;
 }
@@ -780,7 +812,7 @@ function vProgress() {
     <section class="card"><h2 style="margin-bottom:12px">Every day, at a glance</h2><div class="heatwrap">${Object.entries(byM).map(([m, ds]) => { const off = (parse(ds[0]).getDay() + 6) % 7; return `<div class="mon"><h4>${esc(fMonth(m + '-01'))}</h4><div class="cells">${'<span></span>'.repeat(off)}${ds.map(cell).join('')}</div></div>`; }).join('')}</div>
       <p class="small muted" style="margin-top:10px">Darker means more done. A blue outline marks a minimum day. Tap a day to open it.</p></section>
     <section class="card"><h2 style="margin-bottom:12px">Last 30 days by area</h2><div class="areas">${Object.keys(AREAS).filter(k => ar[k]).map(k => { const [a, b] = ar[k], p = b ? a / b : 0; return `<div class="area"><span><span class="dot" style="background:var(${AREAS[k][1]})"></span> ${esc(AREAS[k][0])}</span><div class="bar2"><i style="width:${Math.round(p * 100)}%;background:var(${AREAS[k][1]})"></i></div><b>${Math.round(p * 100)}%</b></div>`; }).join('') || '<p class="muted">Tick a few things off today and this fills in.</p>'}</div>
-      <p class="small muted" style="margin-top:12px">${people} social plans, ${creative} creative blocks and ${books} reading or news sessions ticked so far.</p></section>
+      <p class="small muted" style="margin-top:12px">${people} social plans, ${creative} creative blocks and ${books} reading or news sessions ticked so far, and ${(ST.set.booksDone || []).length} books finished.</p></section>
   </div>
   <section class="card" style="margin-top:16px"><h2>Your word bank</h2><p class="small muted">Every word you ticked as used. Read through it before a VARC session or an essay.</p>
     ${bank.length ? `<div class="wbank">${bank.map(([w, pos, m]) => `<div><b>${esc(w)}</b> <i class="muted">${esc(pos)}</i><br>${esc(m)}</div>`).join('')}</div>` : '<p class="muted" style="margin-top:8px">Tick "I used it in a sentence today" on the Today page and words collect here.</p>'}</section>`;
@@ -822,6 +854,12 @@ function vSetup() {
         ${f('wdH', 'Study hours on a weekday', 'number', 'min="0" max="12" step="0.5"')}${f('weH', 'Study hours on a weekend day', 'number', 'min="0" max="14" step="0.5"')}${f('share', 'Share of study time for new sessions, %', 'number', 'min="10" max="100" step="5"')}
         ${f('seasonStart', 'Season start', 'date')}${f('catDate', 'CAT date', 'date')}</div>
       <p class="small muted" style="margin-top:10px">If your planner shows a different session today, type its session number in "Next session" and everything before it counts as done.</p></section>
+    <section class="card"><h2 style="margin-bottom:6px">Reading</h2>
+      <p class="small muted" style="margin-bottom:12px">Reading something that isn't on the monthly list? Add it here and your reading blocks use it from today. When you finish, tap "I finished it" and the plan goes back to the monthly list.</p>
+      <div class="form"><label class="fld">Book you're reading now<input type="text" data-book="t" value="${esc(S.myBook?.t || '')}" placeholder="Leave empty to follow the monthly list"></label>
+      <label class="fld">Author (optional)<input type="text" data-book="a" value="${esc(S.myBook?.a || '')}"></label></div>
+      <div class="row" style="margin-top:12px"><span class="small">Now reading: <b>${esc(bookOf(todayISO() < START ? START : todayISO())[0])}</b></span><button class="btn sm" id="bookdone">I finished it</button></div>
+      ${(S.booksDone || []).length ? `<p class="small" style="margin-top:12px"><b>Finished:</b> ${(S.booksDone || []).map(x => esc(x.t) + ' <span class="muted">(' + esc(fShort(x.d)) + ')</span>').join(' · ')}</p>` : ''}</section>
     <section class="card"><h2 style="margin-bottom:12px">Your other apps</h2><div class="form">
       ${f('planner', 'CAT planner link (https://…)', 'url', 'placeholder="https://"')}${f('uplift', 'Uplift link (https://…)', 'url', 'placeholder="https://"')}</div>
       <p class="small muted" style="margin-top:10px">CAT sessions come from your planner's session queue and workouts from Uplift's Push / Pull / Legs / Core + Cardio plan. Log the details there; tick them off here. With links added, each block gets an Open button.</p></section>
@@ -847,6 +885,7 @@ document.addEventListener('change', e => {
   if (el.dataset.ck) { const s = ST.days[cur] = ST.days[cur] || {c:{}}; s.c = s.c || {}; if (el.checked) s.c[el.dataset.ck] = 1; else delete s.c[el.dataset.ck]; touchDay(cur); render(); }
   else if (el.id === 'minday') { const s = ST.days[cur] = ST.days[cur] || {c:{}}; s.min = el.checked; touchDay(cur); render(); }
   else if (el.id === 'pick' && el.value) { cur = el.value; render(); }
+  else if (el.dataset.book) { const b = {...(ST.set.myBook || {})}; b[el.dataset.book] = el.value.trim(); b.from = b.from || todayISO(); if (el.dataset.book === 't') b.from = todayISO(); ST.set.myBook = b.t ? b : null; touchSet(); toast(b.t ? 'Your reading blocks now use this book' : 'Back to the monthly list'); }
   else if (el.dataset.dev) { DEV[el.dataset.dev] = el.value.trim(); DEV.since = 0; DEV.pushed = 0; saveDev(); if (gOn()) gSync(true); else render(); }
   else if (el.dataset.next) {
     const n = Math.round(Number(el.value));
@@ -863,9 +902,24 @@ document.addEventListener('input', e => {
   if (el.dataset.three) { const s = ST.days[cur] = ST.days[cur] || {c:{}}; s.three = s.three || ['', '', '']; s.three[+el.dataset.three] = el.value; touchDay(cur); }
   else if (el.id === 'log') { const s = ST.days[cur] = ST.days[cur] || {c:{}}; s.log = el.value; touchDay(cur); }
 });
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'addf') return;
+  e.preventDefault();
+  const t = $('#addt').value.trim(); if (!t) return;
+  const s = ST.days[cur] = ST.days[cur] || {c:{}}; s.extra = s.extra || []; s.extra.push({id:'x' + Date.now().toString(36), t: t.slice(0, 140)});
+  touchDay(cur); render(); toast('Added to this day');
+});
 document.addEventListener('click', async e => {
+  const q = a => e.target.closest('[' + a + ']'), day = () => { const s = ST.days[cur] = ST.days[cur] || {c:{}}; s.c = s.c || {}; s.sw = s.sw || {}; s.skip = s.skip || {}; return s; };
+  if (q('data-chg')) { EDIT = q('data-chg').dataset.chg; render(); const i = $('#swapin'); if (i) i.focus(); return; }
+  if (q('data-cancel')) { EDIT = null; render(); return; }
+  if (q('data-swsave')) { const id = q('data-swsave').dataset.swsave, t = ($('#swapin')?.value || '').trim(); if (!t) { toast('Type what you did instead, or tap Skip'); return; } const s = day(); s.sw[id] = t.slice(0, 140); delete s.skip[id]; s.c[id] = 1; EDIT = null; touchDay(cur); render(); toast('Saved and counted'); return; }
+  if (q('data-skip')) { const id = q('data-skip').dataset.skip, s = day(); s.skip[id] = 1; delete s.sw[id]; delete s.c[id]; EDIT = null; touchDay(cur); render(); return; }
+  if (q('data-undo')) { const id = q('data-undo').dataset.undo, s = day(); delete s.sw[id]; delete s.skip[id]; delete s.c[id]; EDIT = null; touchDay(cur); render(); return; }
+  if (q('data-rm')) { const id = q('data-rm').dataset.rm, s = day(); s.extra = (s.extra || []).filter(x => x.id !== id); delete s.c[id]; touchDay(cur); render(); return; }
+  if (e.target.id === 'bookdone') { const t = todayISO(), [bt, ba] = bookOf(t < START ? START : t); ST.set.booksDone = (ST.set.booksDone || []).concat([{t: bt, a: ba, d: t}]); ST.set.myBook = null; touchSet(); render(); toast(`Well done. ${bt} is on your finished list`); return; }
   const g = e.target.closest('[data-go]'), w = e.target.closest('[data-wk]'), dd = e.target.closest('[data-day]');
-  if (g) { cur = g.dataset.go === '0' ? todayISO() : addDays(cur, +g.dataset.go); render(); window.scrollTo(0, 0); }
+  if (g) { EDIT = null; cur = g.dataset.go === '0' ? todayISO() : addDays(cur, +g.dataset.go); render(); window.scrollTo(0, 0); }
   else if (w) { cur = w.dataset.wk === '0' ? todayISO() : addDays(cur, +w.dataset.wk); render(); }
   else if (dd) { cur = dd.dataset.day; }
   else if (e.target.id === 'gsync') { gSync(true); }
