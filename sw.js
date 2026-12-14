@@ -1,5 +1,5 @@
 /* Life plan: keeps the app working offline. Bump VERSION when you upload new files. */
-const VERSION = 'lifeplan-v4';
+const VERSION = 'lifeplan-v5';
 const CORE = ['./', './index.html', './cat.json', './daily.json', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

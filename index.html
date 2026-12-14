@@ -264,7 +264,7 @@ const lastDayOfMonth = iso => { const d = parse(iso); return isoOf(new Date(d.ge
 const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); };
 
 /* ---------- fixed plan content ---------- */
-const START = '2026-12-14';
+const START = '2026-12-15';
 const AREAS = {cat:['CAT and exams','--cat'], gym:['Fitness','--gym'], work:['Work','--work'], read:['Reading and news','--read'], create:['Creative','--create'], people:['People and fun','--people'], money:['Money','--money'], admin:['Milestones','--admin'], habit:['Habits','--habit']};
 
 /* Uplift: "Push / Pull / Legs / Core + Cardio", the PDF plan. [exercise, sets, reps] */
@@ -306,10 +306,11 @@ const POST = {
 };
 
 /* ---------- state ---------- */
-const DEF = {wake:'08:00', gymEnd:'10:00', leave:'11:00', home:'20:00', study:'20:30', bed:'00:30', payday:1, vacFrom:'2027-03-29', vacTo:'2027-04-02', snap:'2027-12-12', nmat:'', xat:'2028-01-02', join:'2028-06-30', planner:'', uplift:'', catDate:'2027-11-28', seasonStart:'2026-12-07', wdH:3, weH:3, share:60, catBase:0};
+const DEF = {wake:'08:00', gymEnd:'10:00', leave:'11:00', home:'20:00', study:'20:30', bed:'00:30', payday:1, vacFrom:'2027-03-29', vacTo:'2027-04-02', snap:'2027-12-12', nmat:'', xat:'2028-01-02', join:'2028-06-30', planner:'', uplift:'', catDate:'2027-11-28', seasonStart:'2026-12-15', wdH:3, weH:3, share:60, catBase:0};
 const LS = 'lifeplan::v1';
 let ST = {days:{}, set:{...DEF}, setT:0};
 try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && typeof s === 'object') ST = {days: s.days || {}, set: {...DEF, ...(s.set || {})}, setT: s.setT || 0}; } catch (e) {}
+if (ST.set.seasonStart === '2026-12-07') ST.set.seasonStart = '2026-12-15'; // the season now starts on 15 December
 const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify(ST)); } catch (e) {} };
 const dayState = iso => ST.days[iso] || {c:{}};
 let CAT = [], CAT_DAY = '2027-11-28', END = DEF.join, DAILY = null;
@@ -418,8 +419,8 @@ function phaseOf(iso) {
 }
 function milestones() {
   const S = ST.set, m = [
-    ['2026-12-14','Day 1: set app timers so social apps stop at 30 minutes a day'],
-    ['2027-01-13','30-day check: what worked, what didn\'t? Adjust the plan, not your ambition'],
+    ['2026-12-15','Day 1: set app timers so social apps stop at 30 minutes a day'],
+    ['2027-01-14','30-day check: what worked, what didn\'t? Adjust the plan, not your ambition'],
     ['2027-01-31','Book the vacation for your window in Setup (default 29 Mar to 2 Apr)'],
     ['2027-07-15','XAT registration usually opens mid-July: register on xatonline.in (check the date)'],
     ['2027-08-02','CAT registration usually opens in early August: register on iimcat.ac.in (check the date)'],
@@ -619,7 +620,7 @@ function dayPlan(iso) {
     B({id:'scroll', area:'habit', title:'Social apps under 30 minutes today'});
   }
   if (pay) B({id:'money', area:'money', title:'Payday: move money into the MBA, emergency and fun pots', note:'Set it up as an automatic transfer once, then just check it went through.'});
-  if (iso.slice(5) === '12-14' && iso === START) B({id:'spend', area:'money', title:'Start a 30-day spending log (notes app or sheet)'});
+  if (iso === START) B({id:'spend', area:'money', title:'Start a 30-day spending log (notes app or sheet)'});
   MS.forEach((m, i) => B({id:'m' + i, area:'admin', title:m[1]}));
   const dw = dailyOf(iso); if (dw) B({id:'vocab', area:'read', title:`Word of the day: ${dw.w[0]} (use it once)`, side:true});
   B({id:'steps', area:'habit', title:'Walk 7,000 steps'});
@@ -833,6 +834,7 @@ function vSetup() {
 function render() {
   const h = (location.hash || '#today').slice(1), v = ['today', 'week', 'roadmap', 'progress', 'setup'].includes(h) ? h : 'today';
   view = v; CAT_DAY = ST.set.catDate || DEF.catDate; END = ST.set.join || DEF.join;
+  if (ST.set.seasonStart === '2026-12-07') ST.set.seasonStart = '2026-12-15';
   document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
   if (!CAT.length) return;
   $('#view').innerHTML = {today: vToday, week: vWeek, roadmap: vRoadmap, progress: vProgress, setup: vSetup}[v]();
